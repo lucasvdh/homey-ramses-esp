@@ -77,6 +77,24 @@ describe('CapabilityStore', () => {
     assert.equal(store.has('measure_humidity'), false);
   });
 
+  it('ends on the last value when it returns while a write is still busy', async () => {
+    const host = new FakeCapabilityHost(['alarm_ramses_fault']);
+    const store = new CapabilityStore(host, recordingLogger());
+    const write = host.setCapabilityValue.bind(host);
+
+    await store.set('alarm_ramses_fault', false);
+    host.setCapabilityValue = async (id, value) => {
+      await new Promise((resolve) => {
+        setImmediate(resolve);
+      });
+      await write(id, value);
+    };
+
+    await Promise.all([store.set('alarm_ramses_fault', true), store.set('alarm_ramses_fault', false)]);
+
+    assert.equal(store.get('alarm_ramses_fault'), false);
+  });
+
   it('logs failed writes instead of throwing', async () => {
     const host = new FakeCapabilityHost(['measure_co2']);
     const logger = recordingLogger();
