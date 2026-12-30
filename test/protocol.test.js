@@ -358,7 +358,8 @@ describe('FanCommands', () => {
     const vasco = new FanCommands({ remote: '29:173894', unit: '32:123456', scheme: SCHEMES.vasco });
 
     assert.equal(vasco.setMode('auto').payload, '000506');
-    assert.equal(vasco.boost(30).payload, '00001E');
+    // As its own remote VMN-17LMP01 sends it.
+    assert.equal(vasco.boost(30).payload, '00021E04060000');
   });
 
   it('resets the filter and requests the status', () => {
