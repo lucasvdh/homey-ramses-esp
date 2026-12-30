@@ -135,14 +135,15 @@ Remove them in **Insights** via the graph's menu.
 |---|---|---|
 | **Remote address** | automatic | Homey sends commands in the name of this address. See [above](#making-sure-homey-may-control-the-unit). |
 | **Brand** | Automatic | See [Brand](#brand). |
+| **Detected brand** | – | The brand *Automatic* uses, and whether the unit or a remote revealed it. |
 | **Ask for status every** | 5 min | How often Homey asks the unit for its status. `0` turns this off; the unit also reports on its own. |
 
 ### Brand
 
 Brands use the same messages, but **number their modes differently**. The same command means *Auto* on an Orcon and
-*High* on an Itho. With **Automatic**, Homey uses the Orcon numbering and switches as soon as the unit's remotes reveal
-another brand (Vasco/ClimaRad and Nuaire are recognisable). Itho cannot be told apart from Orcon: **if you have an
-Itho, choose Itho yourself.**
+*High* on an Itho. With **Automatic**, Homey asks the unit who made it (`10E0`) and uses the numbering of that brand. If
+the unit does not answer, Homey uses the Orcon numbering until its remotes reveal another brand (Vasco/ClimaRad and
+Nuaire are recognisable). **If the modes are wrong, choose your brand yourself.**
 
 | Brand | Modes |
 |---|---|
