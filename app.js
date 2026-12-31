@@ -11,8 +11,11 @@ import { RealtimeHub } from './lib/homey/RealtimeHub.js';
 /** @typedef {import('./lib/homey/FanPresenter.js').FanSource} FanSource */
 /** @typedef {import('./drivers/fan/device.js').default} FanDevice */
 
+/** Drivers of ventilation units. */
+const FAN_DRIVER_IDS = Object.freeze(['fan', 'vasco']);
+
 /** Drivers whose devices are identified by a bus address. */
-const DRIVER_IDS = Object.freeze(['gateway', 'fan', 'remote', 'sensor', 'virtual_sensor']);
+const DRIVER_IDS = Object.freeze(['gateway', 'fan', 'vasco', 'remote', 'sensor', 'virtual_sensor']);
 
 /**
  * Composition root. Creates the app-wide services: the register of gateways
@@ -112,14 +115,16 @@ export default class RamsesApp extends Homey.App {
 
   /** @returns {FanDevice[]} */
   #fanDevices() {
-    try {
-      const devices = /** @type {FanDevice[]} */ (this.homey.drivers.getDriver('fan').getDevices());
+    return FAN_DRIVER_IDS.flatMap((id) => {
+      try {
+        const devices = /** @type {FanDevice[]} */ (this.homey.drivers.getDriver(id).getDevices());
 
-      return devices.filter((device) => device.unit);
-    } catch {
-      // The driver is not ready yet while the app is still starting.
-      return [];
-    }
+        return devices.filter((device) => device.unit);
+      } catch {
+        // The driver is not ready yet while the app is still starting.
+        return [];
+      }
+    });
   }
 
   /** @returns {FanSource[]} */

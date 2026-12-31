@@ -119,9 +119,23 @@ export default class FanDevice extends RamsesDevice {
     });
   }
 
+  /**
+   * The brand, on drivers for one brand; null when the user chooses it, or
+   * the unit has to reveal it.
+   * @returns {import('../../lib/ramses/FanScheme.js').FanScheme | null}
+   */
+  get brand() {
+    return null;
+  }
+
+  /** @returns {typeof FAN_PARAMS} the parameters the settings of this driver offer */
+  get params() {
+    return FAN_PARAMS;
+  }
+
   /** @returns {boolean} also while the unit has not named its maker, which tells how it numbers things */
   get wantsInfo() {
-    const auto = (this.getSetting('scheme') || AUTO_SCHEME) === AUTO_SCHEME;
+    const auto = !this.brand && (this.getSetting('scheme') || AUTO_SCHEME) === AUTO_SCHEME;
 
     return super.wantsInfo || (auto && !this.getStoreValue('brand'));
   }
@@ -163,7 +177,7 @@ export default class FanDevice extends RamsesDevice {
 
     if (event instanceof ParamChanged) {
       const { scheme } = this.unit;
-      const hasSettings = scheme.params === FAN_PARAMS;
+      const hasSettings = scheme.params === this.params;
 
       await this.setSettings({
         ...(hasSettings && scheme.param(event.param.id) ? { [`param_${event.param.id}`]: event.param.value } : {}),
@@ -220,7 +234,7 @@ export default class FanDevice extends RamsesDevice {
     }
 
     for (const key of changedKeys.filter((changed) => /^param_[0-9A-F]{2}$/.test(changed))) {
-      if (this.unit.scheme.params !== FAN_PARAMS) {
+      if (this.unit.scheme.params !== this.params) {
         throw new Error(this.homey.__('device.param_other_brand'));
       }
 
@@ -325,6 +339,10 @@ export default class FanDevice extends RamsesDevice {
    * @returns {{ scheme: import('../../lib/ramses/FanScheme.js').FanScheme, learnScheme: boolean }}
    */
   #schemeOptions(setting) {
+    if (this.brand) {
+      return { scheme: this.brand, learnScheme: false };
+    }
+
     const learn = !setting || setting === AUTO_SCHEME;
 
     return {
@@ -335,6 +353,10 @@ export default class FanDevice extends RamsesDevice {
 
   /** Shows which brand Automatic arrived at, and how. */
   async #showBrand() {
+    if (this.brand) {
+      return;
+    }
+
     const brand = this.getStoreValue('brand');
     const scheme = brand ?? this.getStoreValue('scheme');
 

@@ -628,6 +628,54 @@ describe('DevicePairing', () => {
     assert.equal(remotes[0].settings?.remote_id, undefined);
   });
 
+  describe('of one brand', () => {
+    const OTHER = '29:210000';
+    const THIRD = '20:029000';
+    const info = (/** @type {string} */ id, /** @type {string} */ oem) => {
+      return packet(`RP --- ${id} ${GATEWAY} --:------ 10E0 030 000001C83A190F${oem}FFFFFFFFFFFFFFFFFFFF564D442D3137525053303100`);
+    };
+
+    /**
+     * @param {Record<string, string>} makers what each unit answers, by address
+     * @returns {Promise<{ names: string[], asked: number }>}
+     */
+    async function pair(makers) {
+      const registry = new GatewayRegistry();
+      const timers = new FakeTimers();
+      const { gateway, connection } = gatewayWith();
+
+      registry.add(gateway);
+      connection.connect();
+
+      for (const id of [UNIT, OTHER, THIRD]) {
+        connection.hear(packet(` I --- ${id} --:------ ${id} 31D9 003 000001`));
+      }
+
+      const result = new DevicePairing({ registry, timers }).scanBrand({
+        role: Role.FAN, paired: new Set(), name, unsureName: (id) => `Unsure ${id}`,
+      }, SCHEMES.vasco);
+
+      await timers.advance(DevicePairing.POLL_MS, DevicePairing.POLL_MS);
+
+      for (const [id, oem] of Object.entries(makers)) {
+        connection.hear(info(id, oem));
+      }
+
+      await timers.advance(6 * DevicePairing.POLL_MS, DevicePairing.POLL_MS);
+
+      return { names: (await result).map((device) => device.name).sort(), asked: connection.sent.length };
+    }
+
+    it('offers only units that name it as their maker, and asks the silent ones again', async () => {
+      assert.deepEqual(await pair({ [UNIT]: '66', [OTHER]: '67' }), { names: [`Device ${UNIT}`], asked: 4 });
+    });
+
+    it('offers the silent units as unsure when none names it, and none of another brand', async () => {
+      assert.deepEqual((await pair({ [UNIT]: '67', [OTHER]: '6A' })).names, [`Unsure ${THIRD}`]);
+      assert.deepEqual((await pair({ [UNIT]: '67', [OTHER]: '67', [THIRD]: '01' })).names, []);
+    });
+  });
+
   it('keeps scanning until a device talks', async () => {
     const registry = new GatewayRegistry();
     const timers = new FakeTimers();

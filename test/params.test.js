@@ -101,7 +101,7 @@ describe('FanParams', () => {
     assert.equal(decodeParam('0000AA000000000000000000000000FFFE00000001A600')?.max, 0xfffe);
   });
 
-  for (const [driver, params] of Object.entries({ fan: FAN_PARAMS })) {
+  for (const [driver, params] of Object.entries({ fan: FAN_PARAMS, vasco: VASCO_PARAMS })) {
     it(`leaves the ranges to the unit, so the settings form of ${driver} never rejects a save`, () => {
       const file = new URL(`../drivers/${driver}/driver.settings.compose.json`, import.meta.url);
       /** @type {Array<{ id?: string, type?: string, value?: number, min?: number, max?: number, children?: any[] }>} */
