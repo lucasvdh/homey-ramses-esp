@@ -11,6 +11,7 @@ import { FlowCardSet } from '../lib/homey/flows/FlowCardSet.js';
 import { GatewayCards, GatewayFlowCards } from '../lib/homey/flows/GatewayFlowCards.js';
 import { RemoteCards, RemoteFlowCards, SENSOR_PREFIX } from '../lib/homey/flows/RemoteFlowCards.js';
 import { GatewayRegistry } from '../lib/homey/GatewayRegistry.js';
+import { SCHEMES } from '../lib/ramses/FanScheme.js';
 import { PacketPresenter, RingBuffer } from '../lib/homey/PacketPresenter.js';
 import {
   DevicePairing,
@@ -309,6 +310,13 @@ describe('GatewayRegistry', () => {
 });
 
 describe('PacketPresenter', () => {
+  it('names the mode in the numbering of the unit', () => {
+    const state = packet(`I --- ${UNIT} --:------ ${UNIT} 31D9 003 000002`);
+
+    assert.equal(PacketPresenter.packet(state, { gateway: GATEWAY, time: 1 }).decoded.mode, 'medium');
+    assert.equal(PacketPresenter.packet(state, { gateway: GATEWAY, time: 1, scheme: SCHEMES.vasco }).decoded.mode, 'low');
+  });
+
   it('presents a packet for the live view with what it carries', () => {
     const view = PacketPresenter.packet(packet(`045  I --- ${REMOTE} ${UNIT} --:------ 22F3 003 00001E`), {
       gateway: GATEWAY,

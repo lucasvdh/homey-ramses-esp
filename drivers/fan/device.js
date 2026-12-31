@@ -2,13 +2,13 @@ import { ValidationError } from '../../lib/errors.js';
 import {
   BypassModeChanged, DemandChanged, FanModeChanged, ParamChanged, ReadingChanged, SchemeDetected,
 } from '../../lib/domain/events.js';
-import { FAN_PARAMS } from '../../lib/ramses/FanParams.js';
 import { REMOTE_OFFER } from '../../lib/ramses/binding.js';
 import { FanUnit } from '../../lib/domain/FanUnit.js';
 import { BindingJob } from '../../lib/homey/BindingJob.js';
 import { FanStatus } from '../../lib/homey/FanStatus.js';
 import { RamsesDevice } from '../../lib/homey/RamsesDevice.js';
 import { FanFlowCards } from '../../lib/homey/flows/FanFlowCards.js';
+import { FAN_PARAMS } from '../../lib/ramses/FanParams.js';
 import { schemeById } from '../../lib/ramses/FanScheme.js';
 import { isAddress } from '../../lib/ramses/Packet.js';
 
@@ -50,6 +50,9 @@ export default class FanDevice extends RamsesDevice {
 
   /** @type {string | null} the mode the indicator shows */
   #indicated = null;
+
+  /** Counts the rounds of reading parameters, so a new one ends the last. */
+  #paramRound = 0;
 
   /** @type {BindingJob} binds Homey as a remote, in the background */
   #binding;
@@ -159,9 +162,12 @@ export default class FanDevice extends RamsesDevice {
     }
 
     if (event instanceof ParamChanged) {
+      const { scheme } = this.unit;
+      const hasSettings = scheme.params === FAN_PARAMS;
+
       await this.setSettings({
-        [`param_${event.param.id}`]: event.param.value,
-        params_status: this.homey.__('device.params_supported'),
+        ...(hasSettings && scheme.param(event.param.id) ? { [`param_${event.param.id}`]: event.param.value } : {}),
+        params_status: this.homey.__(hasSettings ? 'device.params_supported' : 'device.param_other_brand'),
       }).catch(this.error);
     }
 
@@ -178,6 +184,8 @@ export default class FanDevice extends RamsesDevice {
       }
 
       await this.#showBrand();
+
+      await this.#probeParams();
     }
 
     if (event instanceof FanModeChanged || event instanceof ReadingChanged) {
@@ -200,34 +208,45 @@ export default class FanDevice extends RamsesDevice {
       await this.#showRemoteWarning(remote);
     }
 
-    for (const key of changedKeys.filter((changed) => changed.startsWith('param_'))) {
-      const id = key.slice('param_'.length);
-
-      try {
-        await this.unit.setParam(id, newSettings[key]);
-      } catch (error) {
-        throw this.toUserError(error);
-      }
-
-      this.homey.setTimeout(() => {
-        this.runSafely(() => this.unit.readParam(id));
-      }, FanDevice.PARAM_SPACING_MS);
-    }
-
     if (changedKeys.includes('scheme')) {
       this.unit.configure(this.#schemeOptions(newSettings.scheme));
-
-      // Once the new setting is stored, which decides whether to ask.
       this.homey.setTimeout(() => {
+        this.runSafely(() => this.#probeParams());
+
         if (this.wantsInfo) {
           this.runSafely(() => this.requestInfo());
         }
       }, FanDevice.PARAM_SPACING_MS);
     }
 
+    for (const key of changedKeys.filter((changed) => /^param_[0-9A-F]{2}$/.test(changed))) {
+      if (this.unit.scheme.params !== FAN_PARAMS) {
+        throw new Error(this.homey.__('device.param_other_brand'));
+      }
+
+      await this.#writeParam(key.slice('param_'.length), newSettings[key]);
+    }
+
     if (changedKeys.includes('poll_interval')) {
       this.#startPolling(newSettings.poll_interval);
     }
+  }
+
+  /**
+   * Writes a parameter and asks for it again, to show what the unit made of it.
+   * @param {string} id
+   * @param {number} value
+   */
+  async #writeParam(id, value) {
+    try {
+      await this.unit.setParam(id, value);
+    } catch (error) {
+      throw this.toUserError(error);
+    }
+
+    this.homey.setTimeout(() => {
+      this.runSafely(() => this.unit.readParam(id));
+    }, FanDevice.PARAM_SPACING_MS);
   }
 
   /**
@@ -356,30 +375,41 @@ export default class FanDevice extends RamsesDevice {
    * time. Units without parameters are asked once and then left alone.
    */
   async #probeParams() {
-    if (!(await this.unit.readParam(FAN_PARAMS[0].id))) {
+    this.#paramRound += 1;
+
+    const round = this.#paramRound;
+
+    if (!(await this.unit.readParam(this.unit.scheme.params[0].id))) {
       return;
     }
 
     this.homey.setTimeout(() => {
+      if (round !== this.#paramRound) {
+        return;
+      }
+
       if (this.unit.paramsSupported) {
-        this.#readParams(1);
+        this.#readParams(1, round);
       } else {
         this.setSettings({ params_status: this.homey.__('device.params_unsupported') }).catch(this.error);
       }
     }, FanDevice.PARAM_PROBE_MS);
   }
 
-  /** @param {number} index the next parameter to ask for */
-  #readParams(index) {
-    const param = FAN_PARAMS[index];
+  /**
+   * @param {number} index the next parameter to ask for
+   * @param {number} round
+   */
+  #readParams(index, round) {
+    const param = this.unit.scheme.params[index];
 
-    if (!param) {
+    if (!param || round !== this.#paramRound) {
       return;
     }
 
     this.runSafely(() => this.unit.readParam(param.id));
     this.homey.setTimeout(() => {
-      this.#readParams(index + 1);
+      this.#readParams(index + 1, round);
     }, FanDevice.PARAM_SPACING_MS);
   }
 

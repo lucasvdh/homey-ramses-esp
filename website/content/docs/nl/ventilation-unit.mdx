@@ -160,7 +160,7 @@ verraden (Vasco/ClimaRad en Nuaire zijn herkenbaar). **Kloppen de standen niet, 
 
 ### Parameters (WTW)
 
-Warmteterugwinunits (Orcon HRC, Vasco, ClimaRad en andere) hebben interne parameters. Homey leest ze na het
+Warmteterugwinunits (Orcon HRC, ClimaRad en andere) hebben interne parameters. Homey leest ze na het
 toevoegen uit; *Ondersteund door deze unit* toont daarna **Ja** of **Nee**. Wijzig je een waarde en sla je op, dan
 schrijft Homey die naar de unit, binnen het bereik dat de unit opgeeft. Hieronder staan de gebruikelijke bereiken;
 een unit die zelf geen bereik opgeeft, gebruikt deze.
@@ -186,6 +186,21 @@ een unit die zelf geen bereik opgeeft, gebruikt deze.
 | Hysterese bypass | 0,5–5 °C |
 | Grens voorverwarmer | −15 tot −5 °C |
 | Hysterese voorverwarmer | 0,5–5 °C |
+
+#### Vasco
+
+Een Vasco nummert zijn parameters anders dan andere merken. Je wijzigt ze met de flowkaart **Zet [parameter] op
+[waarde]**; de parameters in de apparaatinstellingen gelden niet voor een Vasco. De tabel komt van een T500. Homey
+gebruikt het bereik dat de unit zelf opgeeft, en schrijft alleen wat de unit eerst gemeld heeft.
+
+| Parameter | Eenheid |
+|---|---|
+| Hoogstand: toevoer / afvoer | m³/h |
+| Partystand, middenstand, laagstand, vakantiestand: toevoer / afvoer | % |
+| Bypass: binnentemperatuur | °C |
+| Voorverwarming: buitentemperatuur | °C |
+| Minimale toevoertemperatuur | °C |
+| Filter vervangen na | dagen |
 
 <Callout type="error" title="Waarschuwing">
 Parameters veranderen het gedrag van je unit blijvend. Noteer de oude waarde voordat je iets aanpast. Te lage

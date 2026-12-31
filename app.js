@@ -94,6 +94,7 @@ export default class RamsesApp extends Homey.App {
         gateway: gateway.id,
         echo: context.echo,
         time: Date.now(),
+        scheme: this.#schemeFor(packet),
       });
 
       this.#log.push(view);
@@ -109,16 +110,31 @@ export default class RamsesApp extends Homey.App {
     });
   }
 
-  /** @returns {FanSource[]} */
-  #fanSources() {
+  /** @returns {FanDevice[]} */
+  #fanDevices() {
     try {
       const devices = /** @type {FanDevice[]} */ (this.homey.drivers.getDriver('fan').getDevices());
 
-      return devices.map((device) => device.source);
+      return devices.filter((device) => device.unit);
     } catch {
       // The driver is not ready yet while the app is still starting.
       return [];
     }
+  }
+
+  /** @returns {FanSource[]} */
+  #fanSources() {
+    return this.#fanDevices().map((device) => device.source);
+  }
+
+  /**
+   * @param {import('./lib/ramses/Packet.js').Packet} packet
+   * @returns {import('./lib/ramses/FanScheme.js').FanScheme | undefined} the numbering of the unit it concerns
+   */
+  #schemeFor(packet) {
+    return this.#fanDevices()
+      .find(({ unit }) => unit.address === packet.src || unit.address === packet.dst)
+      ?.unit.scheme;
   }
 
   #registerWidgetSettings() {

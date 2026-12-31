@@ -155,7 +155,7 @@ Nuaire are recognisable). **If the modes are wrong, choose your brand yourself.*
 
 ### Parameters (heat recovery)
 
-Heat recovery units (Orcon HRC, Vasco, ClimaRad and others) have internal parameters. Homey reads them after adding the
+Heat recovery units (Orcon HRC, ClimaRad and others) have internal parameters. Homey reads them after adding the
 unit; *Supported by this unit* then shows **Yes** or **No**. Change a value and save, and Homey writes it to the unit, within the range the unit reports. The ranges below are
 the usual ones; a unit that reports no range of its own uses these.
 
@@ -180,6 +180,21 @@ the usual ones; a unit that reports no range of its own uses these.
 | Bypass hysteresis | 0.5–5 °C |
 | Pre-heater limit | −15 to −5 °C |
 | Pre-heater hysteresis | 0.5–5 °C |
+
+#### Vasco
+
+A Vasco numbers its parameters differently from other brands. Change them with the flow card **Set [parameter] to
+[value]**; the parameters in the device settings do not apply to a Vasco. The table comes from a T500. Homey uses the
+range the unit itself reports, and only writes what the unit has reported first.
+
+| Parameter | Unit |
+|---|---|
+| High: supply / exhaust | m³/h |
+| Party, medium, low, holiday: supply / exhaust | % |
+| Bypass: indoor temperature | °C |
+| Pre-heater: outdoor temperature | °C |
+| Minimum supply temperature | °C |
+| Time to change filter | days |
 
 <Callout type="error">
 Parameters change the behaviour of your unit permanently. Note the old value before you change anything. Too little

@@ -1435,8 +1435,8 @@
               },
               "value": "-",
               "hint": {
-                "en": "Only heat recovery units (Orcon HRC, Vasco, ClimaRad and others) have parameters. The values are read from the unit; a change is written to it, within the range the unit reports.",
-                "nl": "Alleen warmteterugwinunits (Orcon HRC, Vasco, ClimaRad en andere) hebben parameters. De waarden worden uit de unit gelezen; een wijziging wordt naar de unit geschreven, binnen het bereik dat de unit opgeeft."
+                "en": "Only heat recovery units (Orcon HRC, ClimaRad and others) have parameters. A Vasco has parameters of its own; change those with a flow. The values are read from the unit; a change is written to it, within the range the unit reports.",
+                "nl": "Alleen warmteterugwinunits (Orcon HRC, ClimaRad en andere) hebben parameters. Een Vasco heeft eigen parameters; wijzig die met een flow. De waarden worden uit de unit gelezen; een wijziging wordt naar de unit geschreven, binnen het bereik dat de unit opgeeft."
               }
             },
             {
