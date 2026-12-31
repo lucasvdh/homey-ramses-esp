@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { NotConnectedError, NotFoundError, ValidationError } from '../lib/errors.js';
 import {
-  BoostStarted, ButtonPressed, DeviceDiscovered, FanModeChanged, ReadingChanged, Source,
+  BoostStarted, ButtonPressed, DeviceDiscovered, FanModeChanged, FlowsImbalanced, ReadingChanged, Source,
 } from '../lib/domain/events.js';
 import { Gateway } from '../lib/domain/Gateway.js';
 import { CapabilityStore } from '../lib/homey/CapabilityStore.js';
@@ -726,6 +726,21 @@ describe('FlowCardSet', () => {
 });
 
 describe('FanFlowCards', () => {
+  it('translates an imbalance, for flows with a threshold at or below it', async () => {
+    const event = new FlowsImbalanced({
+      percent: 55, lagging: 'exhaust', supply: 61.66, exhaust: 27.5,
+    });
+
+    assert.deepEqual(FanFlowCards.translate(event, 'nl'), [{
+      card: FanCards.FLOWS_IMBALANCED,
+      tokens: {
+        percent: 55, lagging: 'afvoer', supply: 61.66, exhaust: 27.5,
+      },
+      state: { percent: 55 },
+    }]);
+    assert.equal(FanFlowCards.translate(event)[0].tokens?.lagging, 'exhaust');
+  });
+
   it('translates mode changes and boosts', () => {
     assert.deepEqual(FanFlowCards.translate(new FanModeChanged('high', 'low', Source.REMOTE, REMOTE)), [
       { card: FanCards.MODE_CHANGED, tokens: { mode: 'high', source: 'remote' } },
@@ -774,6 +789,8 @@ describe('FanFlowCards', () => {
     assert.deepEqual(calls, ['mode:low', 'boost:15', 'filter', 'status', 'bypass:auto']);
     assert.equal(await flow.triggers.get(FanCards.MODE_CHANGED_TO).listener({ mode: 'high' }, { mode: 'high' }), true);
     assert.equal(await flow.triggers.get(FanCards.MODE_CHANGED_TO).listener({ mode: 'low' }, { mode: 'high' }), false);
+    assert.equal(await flow.triggers.get(FanCards.FLOWS_IMBALANCED).listener({ percent: 55 }, { percent: 55 }), true);
+    assert.equal(await flow.triggers.get(FanCards.FLOWS_IMBALANCED).listener({ percent: 56 }, { percent: 55 }), false);
   });
 });
 

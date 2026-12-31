@@ -1,0 +1,71 @@
+{
+  "id": "flows_imbalanced",
+  "title": {
+    "en": "Supply and exhaust are out of balance (filter may be dirty)",
+    "nl": "Toevoer en afvoer zijn uit balans (filter mogelijk vuil)"
+  },
+  "titleFormatted": {
+    "en": "Supply and exhaust differ by at least [[percent]]% (filter may be dirty)",
+    "nl": "Toevoer en afvoer verschillen minstens [[percent]]% (filter mogelijk vuil)"
+  },
+  "hint": {
+    "en": "For heat recovery units that report both air flows. Starts when one flow has lagged behind the other for half an hour, at most once a day. Often a dirty filter, but a closed valve or blocked duct is possible too.",
+    "nl": "Voor warmteterugwinunits die beide debieten melden. Start als één luchtstroom een half uur achterblijft bij de andere, hooguit één keer per dag. Vaak een vuil filter, maar een dicht ventiel of verstopt kanaal kan ook."
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=fan|vasco"
+    },
+    {
+      "name": "percent",
+      "type": "number",
+      "min": 10,
+      "max": 90,
+      "step": 1,
+      "placeholder": {
+        "en": "30",
+        "nl": "30"
+      }
+    }
+  ],
+  "tokens": [
+    {
+      "name": "percent",
+      "type": "number",
+      "title": {
+        "en": "Difference (%)",
+        "nl": "Verschil (%)"
+      },
+      "example": 55
+    },
+    {
+      "name": "lagging",
+      "type": "string",
+      "title": {
+        "en": "Lagging air flow",
+        "nl": "Achterblijvende luchtstroom"
+      },
+      "example": "exhaust"
+    },
+    {
+      "name": "supply",
+      "type": "number",
+      "title": {
+        "en": "Supply air flow (l/s)",
+        "nl": "Toevoerdebiet (l/s)"
+      },
+      "example": 63.6
+    },
+    {
+      "name": "exhaust",
+      "type": "number",
+      "title": {
+        "en": "Exhaust air flow (l/s)",
+        "nl": "Afvoerdebiet (l/s)"
+      },
+      "example": 28.3
+    }
+  ]
+}

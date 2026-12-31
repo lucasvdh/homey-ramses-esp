@@ -12,6 +12,7 @@ import {
   DeviceInfoReceived,
   DeviceDiscovered,
   FanModeChanged,
+  FlowsImbalanced,
   ReadingChanged,
   SchemeDetected,
   Source,
@@ -456,6 +457,84 @@ describe('FanUnit', () => {
     fan.accept(packet(`RP --- ${UNIT} ${GATEWAY} --:------ 10E0 030 000001C83A190F66FFFFFFFFFFFFFFFFFFFF564D442D3137525053303100`));
 
     assert.equal(fan.scheme, SCHEMES.itho);
+  });
+
+  describe('air flow balance', () => {
+    const MINUTE = 60 * 1000;
+    /** Frames of a T500 on medium: 222 m³/h in, 99 m³/h out. */
+    const LAGGING = `RP --- ${UNIT} ${GATEWAY} --:------ 31DA 030 00EF007FFFEFEF066405350398039CA800000278320000EF0018160ABE00`;
+    const BALANCED = LAGGING.replace('18160ABE', '18161770');
+
+    /**
+     * @param {ReturnType<typeof unit>} context
+     * @param {string} frame
+     * @param {number} minutes
+     */
+    function report({ fan, timers }, frame, minutes) {
+      for (let passed = 0; passed < minutes; passed += 5) {
+        timers.tick(5 * MINUTE);
+        fan.accept(packet(frame));
+      }
+    }
+
+    /** @param {unknown[]} events */
+    const told = (events) => events.filter((event) => event instanceof FlowsImbalanced);
+
+    it('tells a lasting difference, once a day', () => {
+      const context = unit();
+
+      report(context, LAGGING, 30);
+      assert.deepEqual(told(context.events), []);
+
+      report(context, LAGGING, 5);
+      assert.deepEqual(told(context.events), [
+        new FlowsImbalanced({
+          percent: 55, lagging: 'exhaust', supply: 61.66, exhaust: 27.5,
+        }),
+      ]);
+
+      report(context, LAGGING, 23 * 60);
+      assert.equal(told(context.events).length, 1);
+
+      report(context, LAGGING, 60);
+      assert.equal(told(context.events).length, 2);
+    });
+
+    it('says nothing when the flows match, or the unit was just given another mode', () => {
+      const context = unit();
+
+      report(context, BALANCED, 120);
+      report(context, LAGGING, 25);
+      context.fan.accept(PRESS_HIGH);
+      report(context, LAGGING, 30);
+      assert.deepEqual(told(context.events), []);
+    });
+
+    it('starts over after silence, defrosting or a stopped flow', () => {
+      const context = unit();
+
+      report(context, LAGGING, 25);
+      context.timers.tick(61 * MINUTE);
+      report(context, LAGGING, 25);
+      report(context, LAGGING.replace('18160ABE', '00000ABE'), 5);
+      report(context, LAGGING, 25);
+      context.fan.accept(packet(`RP --- ${UNIT} ${GATEWAY} --:------ 31D9 003 001003`));
+      report(context, LAGGING, 60);
+      assert.deepEqual(told(context.events), []);
+    });
+
+    it('remembers over a restart when it told', () => {
+      const timers = new FakeTimers();
+      const fan = new FanUnit({
+        address: UNIT, clock: timers.clock, imbalanceToldAt: timers.now, send: async () => {},
+      });
+      const context = {
+        fan, timers, sent: [], events: collect(fan),
+      };
+
+      report(context, LAGGING, 120);
+      assert.deepEqual(told(context.events), []);
+    });
   });
 
   it('commands in the numbering of its brand', async () => {

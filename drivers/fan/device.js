@@ -1,6 +1,6 @@
 import { ValidationError } from '../../lib/errors.js';
 import {
-  BypassModeChanged, DemandChanged, FanModeChanged, ParamChanged, ReadingChanged, SchemeDetected,
+  BypassModeChanged, DemandChanged, FanModeChanged, FlowsImbalanced, ParamChanged, ReadingChanged, SchemeDetected,
 } from '../../lib/domain/events.js';
 import { REMOTE_OFFER } from '../../lib/ramses/binding.js';
 import { FanUnit } from '../../lib/domain/FanUnit.js';
@@ -115,6 +115,7 @@ export default class FanDevice extends RamsesDevice {
       send: (packet) => this.send(packet),
       remote: this.getSetting('remote_id') || null,
       gateway: this.gatewayId,
+      imbalanceToldAt: this.getStoreValue('imbalance_told_at') ?? null,
       ...this.#schemeOptions(this.getSetting('scheme')),
     });
   }
@@ -161,7 +162,7 @@ export default class FanDevice extends RamsesDevice {
 
   /** @param {DeviceEvent} event */
   triggersFor(event) {
-    return FanFlowCards.translate(event);
+    return FanFlowCards.translate(event, this.homey.i18n.getLanguage());
   }
 
   /** @param {DeviceEvent} event */
@@ -183,6 +184,10 @@ export default class FanDevice extends RamsesDevice {
         ...(hasSettings && scheme.param(event.param.id) ? { [`param_${event.param.id}`]: event.param.value } : {}),
         params_status: this.homey.__(hasSettings ? 'device.params_supported' : 'device.param_other_brand'),
       }).catch(this.error);
+    }
+
+    if (event instanceof FlowsImbalanced) {
+      await this.setStoreValue('imbalance_told_at', Date.now());
     }
 
     if (event instanceof DemandChanged) {
