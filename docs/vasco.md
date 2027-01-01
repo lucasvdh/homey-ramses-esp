@@ -82,9 +82,9 @@ Example from a D60 [L5]:
 | 7 | `66` | Manufacturer | Log |
 | from 18 | `VMD-17RPS01` | Type name in ASCII | Log |
 
-**The type name does not tell which model it is.** The D60 and the D275 both report `VMD-17RPS01` [L5][P2], as does the tested T500 [M5].
+**The type name does not tell which model it is.** The D60 and the D275 both report `VMD-17RPS01` [L5][P2], as does the tested T500. The whole `10E0` of that T500 is the same as the one of the D60 above, byte for byte [M12]. So the app cannot tell the models apart by it.
 
-**Software version 25:** according to Vasco, holiday and party mode only work on units whose circuit board runs software version 25 [V3, p. 12 and 19]. `19` hex is 25, so byte 5 probably tells. Both modes work on the tested T500 [M8], so it should report 25. We did not keep its full `10E0`, so this has not been checked yet.
+**Software version 25:** according to Vasco, holiday and party mode only work on units whose circuit board runs software version 25 [V3, p. 12 and 19]. `19` hex is 25, so byte 5 probably tells. That fits the tested T500: both modes work on it [M8], and it reports `19` [M12].
 
 ### Other Vasco devices
 
@@ -101,7 +101,7 @@ Source: [L5]. So the address type is not a reliable way to tell what a device is
 
 ### Rules
 
-1. **The manufacturer code must match.** Airios devices only bind to devices with the same manufacturer code [P3]. Offers with `67` or `01` got no answer from the T500 [M1]; with `66` it worked [M2]. Timing and addressing also differed between those attempts, so this is strong evidence, but not conclusive.
+1. **The manufacturer code must match.** Airios devices only bind to devices with the same manufacturer code [P3]. Offers with `67` or `01` got no answer from the T500 [M1]; with `66` it worked [M2]. The address form was the same, and the rejected offers went on for 57 seconds after the unit was up. How long the power was off did differ, so this is strong evidence, but not conclusive.
 2. **The unit must have just been powered on.** After plugging it in, it takes about 1 minute and 30 seconds until the fans briefly spin up. After that there are 10 minutes to bind [V1, p. 16].
 3. **Leave it unplugged long enough.** Vasco says at least 20 seconds [V4][V5]. We recommend 30.
 4. **Limits:** at most 20 switches per unit, and 3 units per switch [V1, p. 17].
@@ -279,6 +279,14 @@ The user manual says that outside such a humidity peak the unit stays in the las
 
 By default, Homey asks for the status every 5 minutes. The unit also reports on its own.
 
+### Right after power-up
+
+The T500 reports itself within seconds after it gets power, but is not up yet [M1][M2]:
+
+- `31D9` is `002000`, without a mode. Byte 18 of `31DA` is `40`, both fans are at 0%, and the supply and extract temperature and both flows are absent (`7FFF`).
+- After 48 seconds, twice, it sent `31D9` `000003`: it starts on medium, with both fans at 20%.
+- In M2 the offer came 23 seconds after that, and was accepted within 50 ms.
+
 ### `31D9`: mode and alerts
 
 Payload `00 FF SS`, for example `000003` for medium. Here SS is the **mode**, numbered as in `22F1`, not a speed [L2][M5]. So `000006` is holiday and `000007` is party [M8].
@@ -309,7 +317,7 @@ Example from the T500 [M5]:
 | 11–12 | `026A` = 6.18 °C | extract air from the house | yes |
 | 13–14 | `024E` = 5.90 °C | outdoor air | yes |
 | 17 | `00` | bypass (`EF` on the D60 = unknown) | the T500 always gives 0 |
-| 18 | `02` | mode: 1 low, 2 medium, 3 high, 4 holiday, 5 party [M8]. The same numbers as Modbus register 41003, **not** those of `22F1` | yes |
+| 18 | `02` | mode: 1 low, 2 medium, 3 high, 4 holiday, 5 party [M8], `40` starting up [M1][M2]. The same numbers as Modbus register 41003, **not** those of `22F1` | yes |
 | 19 | `32` = 25% | exhaust fan, half percent | yes |
 | 20 | `32` = 25% | supply fan, half percent | yes |
 | 21–22 | `0000` | remaining timer, minutes | yes |
@@ -361,6 +369,10 @@ This is a time counter, not a measurement of dirt. The number of days is set wit
 ### No answer from the T500
 
 `RQ 22F7` (bypass) and `RQ 12A0` (humidity) went unanswered in the test logs [M5].
+
+### `1F09` of the Vasco gateway
+
+The Vasco gateway sends `1F09` `00067C` every 166 seconds [M5]. `067C` is 1660, so the payload is the interval in tenths of a second. The app does not use it.
 
 ## 8. Parameters (`2411`)
 
@@ -483,7 +495,7 @@ So the parameter table of ramses_rf does not apply to Vasco.
 
 ### Hidden service parameters
 
-Vasco's service tool can change up to 99 parameters and read 39 variables through a cable on the circuit board [F2]. The highest sequence number we saw is `4B` = 75, so the list in the unit is longer than the 38 we have read.
+Vasco's service tool can change up to 99 parameters and read 39 variables through a cable on the circuit board [F2]. The highest sequence number we saw is `5C` = 92, so the list in the unit is longer than the 38 we have read.
 
 One T500 owner published the values that changed in a full reset [F2]. The post gives **no parameter numbers and mostly no units**. The last column is our own comparison:
 
@@ -516,6 +528,8 @@ The same author also mentions, without values [F2]:
 
 A screenshot of the settings screen [F3] shows these values. They are of the unit in the screenshot, not recommended settings. "RF" is the `2411` number, as far as we know it:
 
+![Settings screen of the Vasco Service Tool](./images/vasco-service-tool-settings.png)
+
 | Group | Setting | Value | RF |
 |---|---|---|---|
 | Flow | Max flow supply, exhaust | 400, 400 m³/h | `0B`, `0C` |
@@ -543,6 +557,10 @@ A screenshot of the settings screen [F3] shows these values. They are of the uni
 | Defrost cycle | Supply temp defrost ON | 15 °C | `25`, probably |
 
 **Service parameters can be read over RF.** The Vasco app does not show `21`, `22`, `23` or the [flow limits](#flow-limits), and nothing on the bus had asked for them before. We predicted their numbers and values from this screenshot: between `20` and `24` exactly three numbers were missing, and the tool shows three settings there. The T500 then reported 15, 3 and 1800 [M10]. So the cable and RF reach at least partly the same list. Writing them has not been tried.
+
+The overview screen [F3] shows the fan speeds with their setpoints, the temperatures, the bypass position, and for each air flow the value and its setpoint:
+
+![Overview screen of the Vasco Service Tool](./images/vasco-service-tool-overview.png)
 
 The tool keeps the defaults in text files named `VST Default Version xx` [F2]. Those might link names to numbers. Vasco offers the software through a training for installers [V6], and a wholesaler sells the service set only after that training [V8]. We found no public download.
 
@@ -706,7 +724,7 @@ The manuals of the T350/T500 mention no Modbus. Whether a Boost takes these comm
 | Virtual sensor | `lib/domain/VirtualSensor.js`, `drivers/virtual_sensor/` |
 | Device type Vasco heat recovery unit | `drivers/vasco/`, on top of `drivers/fan/` |
 | Flow cards only a Vasco has | `drivers/vasco/driver.flow.compose.json`, `lib/homey/flows/VascoFlowCards.js` |
-| Tests | `test/binding.test.js`, `test/params.test.js`, `test/domain.test.js`, `test/homey.test.js`, `test/param-reader.test.js`, `test/devices.test.js` |
+| Tests | `test/binding.test.js`, `test/params.test.js`, `test/domain.test.js`, `test/homey.test.js`, `test/param-reader.test.js`, `test/devices.test.js`, `test/vasco_logs.test.js` with the recordings in `test/fixtures/vasco/` |
 
 ## 15. Sources
 
@@ -714,11 +732,20 @@ Links to code are pinned to a commit, so they do not change unnoticed. Everythin
 
 ### Measurements (T500)
 
-The raw logs are not in this repository, because they contain private addresses.
+The messages themselves are in [`test/fixtures/vasco`](../test/fixtures/vasco/README.md), with example addresses and shifted times; the intervals are real. The tests check the code against them. Not everything was kept: M3, M6 and M7 only exist as the results in this document.
+
+| Recording | Belongs to |
+|---|---|
+| [`binding_rejected.log`](../test/fixtures/vasco/binding_rejected.log) | M1 |
+| [`binding.log`](../test/fixtures/vasco/binding.log) | M2 |
+| [`parameter_write.log`](../test/fixtures/vasco/parameter_write.log) | M4 |
+| [`flows.log`](../test/fixtures/vasco/flows.log), [`unanswered.log`](../test/fixtures/vasco/unanswered.log), [`device_info.log`](../test/fixtures/vasco/device_info.log) | M5, M9, M12 |
+| [`modes.log`](../test/fixtures/vasco/modes.log), [`mode_low.log`](../test/fixtures/vasco/mode_low.log) | M8 |
+| [`parameters.log`](../test/fixtures/vasco/parameters.log) | M5, M10, M11 |
 
 | No. | What | Date |
 |---|---|---|
-| M1 | Failed binding: 18 offers with `67` and `01`, no answer. The power was off for only 13 seconds, and offering started too early | 1 Jan 2027 |
+| M1 | Failed binding: 18 offers with `67` and `01`, no answer. The power was off for only 13 seconds. Offering started while the unit was starting up, and went on for 57 seconds after it was up | 1 Jan 2027 |
 | M2 | Successful binding of the virtual sensor with `66`, addressed to itself | 1 Jan 2027 |
 | M3 | Tests with a ventilation demand of 100% and 50% | 1 Jan 2027 |
 | M4 | Parameter `07` changed by the Vasco gateway, overheard | 30 Dec 2026 |
@@ -729,6 +756,7 @@ The raw logs are not in this repository, because they contain private addresses.
 | M9 | `RQ 0001` for slot `00`, sent twice from the test gateway, no reply. Mode and fans were not raised | 1 Jan 2027 |
 | M10 | Parameters `21`, `22` and `23` read from the test gateway: `0000212C9100000096…`, `0000222D910000001E…`, `0000232E1000000708…` | 1 Jan 2027 |
 | M11 | Parameters `0D` to `16` and `55` to `5C` read from the test gateway, next to the fan speeds in the status messages | 1 Jan 2027 |
+| M12 | `RQ 10E0` from the test gateway, and the answer | 2 Jan 2027 |
 
 ### Public logs
 
@@ -776,7 +804,7 @@ L1 to L8 come from ramses_rf (MIT). Most are also in `test/fixtures/ramses_rf/`,
 |---|---|---|
 | F1 | [Home Assistant Community, post 3509 by kihotx, August 2023](https://community.home-assistant.io/t/honeywell-ch-dhw-via-rf-evohome-sundial-hometronics-chronotherm/151584/3509) | Binding of a D500. Taken from our own notes; the site refused an automated check |
 | F2 | [Tweakers, GH070, 2 October 2023](https://gathering.tweakers.net/forum/list_messages/2179522) | Service parameters of a T500, before and after a reset |
-| F3 | Screenshots of the Vasco Service Tool connected to a T500, settings and overview screens. Original location not recorded | Names, units and values of service settings |
+| F3 | Screenshots of the Vasco Service Tool connected to a T500, from the [same Tweakers topic](https://gathering.tweakers.net/forum/list_messages/2179522); the exact post was not recorded. Copies: [settings](./images/vasco-service-tool-settings.png), [overview](./images/vasco-service-tool-overview.png). The rights stay with their makers | Names, units and values of service settings |
 
 ## Updating this document
 

@@ -1,0 +1,12 @@
+# Air flows after a change from high to medium. Only the lines in which the fans or the flows changed.
+# The flows follow in steps, minutes after the fans. 750 m3/h is more than the unit can move (500).
+
+2000-01-01T00:00:00.000000 ...  I --- 32:123456 --:------ 32:123456 31DA 030 00EF007FFFEFEF06D3061A028D01E2A800000377720000EF005161516100  # high, exhaust fan 59.5%, supply fan 57%, supply 750 m3/h, exhaust 750 m3/h
+2000-01-01T00:02:29.379000 ...  I --- 29:123456 32:123456 --:------ 22F1 003 000306  # choose medium
+2000-01-01T00:02:30.175000 ...  I --- 32:123456 --:------ 32:123456 31DA 030 00EF007FFFEFEF06CE0649026801E4A800000265650000EF005161516100  # medium, exhaust fan 50.5%, supply fan 50.5%, supply 750 m3/h, exhaust 750 m3/h
+2000-01-01T00:09:59.685000 ...  I --- 32:123456 --:------ 32:123456 31DA 030 00EF007FFFEFEF06C00635025001E5A800000232320000EF0051612B6700  # medium, exhaust fan 25%, supply fan 25%, supply 750 m3/h, exhaust 400 m3/h
+2000-01-01T00:19:13.306000 ...  I --- 32:123456 --:------ 32:123456 31DA 030 00EF007FFFEFEF0689062A0225020FA800000232320000EF002C2910ED00  # medium, exhaust fan 25%, supply fan 25%, supply 407 m3/h, exhaust 156 m3/h
+2000-01-01T00:27:57.838000 ... RP --- 32:123456 18:123456 --:------ 31DA 030 00EF007FFFEFEF067C061102340219A800000232320000EF002B67119400  # medium, exhaust fan 25%, supply fan 25%, supply 400 m3/h, exhaust 162 m3/h
+2000-01-01T00:34:58.093000 ... RP --- 32:123456 18:123456 --:------ 31DA 030 00EF007FFFEFEF067606050236021DA800000232320000EF002B67114000  # medium, exhaust fan 25%, supply fan 25%, supply 400 m3/h, exhaust 159 m3/h
+2000-01-01T00:42:58.459000 ... RP --- 32:123456 18:123456 --:------ 31DA 030 00EF007FFFEFEF067305FF023E0225A800000232320000EF002B6710ED00  # medium, exhaust fan 25%, supply fan 25%, supply 400 m3/h, exhaust 156 m3/h
+2000-01-01T00:50:58.883000 ... RP --- 32:123456 18:123456 --:------ 31DA 030 00EF007FFFEFEF066E05FA02420221A800000232320000EF002C29114000  # medium, exhaust fan 25%, supply fan 25%, supply 407 m3/h, exhaust 159 m3/h
