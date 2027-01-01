@@ -204,6 +204,57 @@
         }
       },
       {
+        "id": "param_21",
+        "type": "number",
+        "label": {
+          "en": "Bypass: closes below outdoor temperature",
+          "nl": "Bypass: dicht onder buitentemperatuur"
+        },
+        "value": 0,
+        "step": 0.1,
+        "units": {
+          "en": "°C"
+        },
+        "hint": {
+          "en": "The bypass stays closed when it is colder than this outside.",
+          "nl": "De bypass blijft dicht als het buiten kouder is dan dit."
+        }
+      },
+      {
+        "id": "param_22",
+        "type": "number",
+        "label": {
+          "en": "Bypass: temperature offset",
+          "nl": "Bypass: temperatuurverschil"
+        },
+        "value": 0,
+        "step": 0.1,
+        "units": {
+          "en": "°C"
+        },
+        "hint": {
+          "en": "How much colder it must be outside than the indoor temperature set for the bypass.",
+          "nl": "Hoeveel kouder het buiten moet zijn dan de ingestelde binnentemperatuur van de bypass."
+        }
+      },
+      {
+        "id": "param_23",
+        "type": "number",
+        "label": {
+          "en": "Bypass: cycle time",
+          "nl": "Bypass: cyclustijd"
+        },
+        "value": 0,
+        "step": 1,
+        "units": {
+          "en": "s"
+        },
+        "hint": {
+          "en": "From 600 to 7200 seconds. Vasco sets 1800, which is 30 minutes.",
+          "nl": "Van 600 tot 7200 seconden. Vasco zet hem op 1800, dat is 30 minuten."
+        }
+      },
+      {
         "id": "param_24",
         "type": "number",
         "label": {
@@ -241,6 +292,149 @@
         "units": {
           "en": "days",
           "nl": "dagen"
+        }
+      }
+    ]
+  },
+  {
+    "type": "group",
+    "label": {
+      "en": "Fan speed limits",
+      "nl": "Grenzen ventilatorsnelheid"
+    },
+    "children": [
+      {
+        "id": "param_0E",
+        "type": "number",
+        "label": {
+          "en": "Low: lowest fan speed",
+          "nl": "Laagstand: laagste ventilatorsnelheid"
+        },
+        "value": 0,
+        "step": 1,
+        "units": {
+          "en": "%"
+        },
+        "hint": {
+          "en": "The unit adjusts its fans to the set air flow, but stays between the lowest and highest speed of the mode. Change these in small steps: too low gives too little ventilation, too high more noise.",
+          "nl": "De unit stelt zijn ventilatoren bij op het ingestelde debiet, maar blijft tussen de laagste en hoogste snelheid van de stand. Wijzig dit in kleine stappen: te laag geeft te weinig ventilatie, te hoog meer geluid."
+        }
+      },
+      {
+        "id": "param_0F",
+        "type": "number",
+        "label": {
+          "en": "Low: highest fan speed",
+          "nl": "Laagstand: hoogste ventilatorsnelheid"
+        },
+        "value": 0,
+        "step": 1,
+        "units": {
+          "en": "%"
+        }
+      },
+      {
+        "id": "param_10",
+        "type": "number",
+        "label": {
+          "en": "Medium: lowest fan speed",
+          "nl": "Middenstand: laagste ventilatorsnelheid"
+        },
+        "value": 0,
+        "step": 1,
+        "units": {
+          "en": "%"
+        }
+      },
+      {
+        "id": "param_11",
+        "type": "number",
+        "label": {
+          "en": "Medium: highest fan speed",
+          "nl": "Middenstand: hoogste ventilatorsnelheid"
+        },
+        "value": 0,
+        "step": 1,
+        "units": {
+          "en": "%"
+        }
+      },
+      {
+        "id": "param_12",
+        "type": "number",
+        "label": {
+          "en": "High: lowest fan speed",
+          "nl": "Hoogstand: laagste ventilatorsnelheid"
+        },
+        "value": 0,
+        "step": 1,
+        "units": {
+          "en": "%"
+        }
+      },
+      {
+        "id": "param_13",
+        "type": "number",
+        "label": {
+          "en": "High: highest fan speed",
+          "nl": "Hoogstand: hoogste ventilatorsnelheid"
+        },
+        "value": 0,
+        "step": 1,
+        "units": {
+          "en": "%"
+        }
+      },
+      {
+        "id": "param_58",
+        "type": "number",
+        "label": {
+          "en": "Holiday: lowest fan speed",
+          "nl": "Vakantiestand: laagste ventilatorsnelheid"
+        },
+        "value": 0,
+        "step": 1,
+        "units": {
+          "en": "%"
+        }
+      },
+      {
+        "id": "param_59",
+        "type": "number",
+        "label": {
+          "en": "Holiday: highest fan speed",
+          "nl": "Vakantiestand: hoogste ventilatorsnelheid"
+        },
+        "value": 0,
+        "step": 1,
+        "units": {
+          "en": "%"
+        }
+      },
+      {
+        "id": "param_5A",
+        "type": "number",
+        "label": {
+          "en": "Party: lowest fan speed",
+          "nl": "Partystand: laagste ventilatorsnelheid"
+        },
+        "value": 0,
+        "step": 1,
+        "units": {
+          "en": "%"
+        }
+      },
+      {
+        "id": "param_5B",
+        "type": "number",
+        "label": {
+          "en": "Party: highest fan speed",
+          "nl": "Partystand: hoogste ventilatorsnelheid"
+        },
+        "value": 0,
+        "step": 1,
+        "units": {
+          "en": "%"
         }
       }
     ]

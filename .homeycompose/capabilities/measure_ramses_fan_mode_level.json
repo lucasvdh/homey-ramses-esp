@@ -14,6 +14,6 @@
   "icon": "/assets/capabilities/fan.svg",
   "decimals": 0,
   "min": 0,
-  "max": 5,
+  "max": 7,
   "insights": true
 }

@@ -33,7 +33,28 @@ De virtuele sensor meet zelf niets: zijn tegels tonen *–* tot een flow hem een
 <Callout type="warn" title="Let op">
 Homey stuurt om de 5 seconden om beurten twee aanbiedingen: eerst als *bediening*, zoals een Orcon CO2 15RF, dan als
 *kale sensor* (`31E0`, `1298`, `2E10`). De unit accepteert de vorm die hij kent. Orcon-units nemen de eerste;
-andere merken mogelijk de tweede. Tot nu toe is alleen Orcon getest.
+andere merken mogelijk de tweede. Dit is getest op een Orcon. Voor een Vasco gelden de stappen hieronder.
+</Callout>
+
+### Koppelen aan een Vasco (experimenteel)
+
+Een Vasco koppelt alleen apparaten die zich als Vasco melden (`66` in het aanbod, waar Orcon `67` gebruikt).
+
+1. Staat je Vasco in Homey, dan neemt de sensor het merk vanzelf over. Staat hij er niet in, kies dan in de
+   instellingen van de sensor bij **Merk van de unit** voor **Vasco** en vul zijn adres in bij **Alleen koppelen aan
+   unit**. Heb je meer units in Homey, vul dan alleen het adres in.
+2. Haal de stekker van de unit er 30 seconden uit en steek hem terug. Wacht 2 minuten: na 90 seconden starten de
+   ventilatoren, en daarna koppelt de unit 10 minuten lang.
+3. Kies **Koppel aan een unit**. Homey probeert het 4 minuten.
+
+#### Automatisch ventileren
+
+Is de lucht vochtig of zit er veel CO₂ in, dan vraagt Homey de Vasco om harder te ventileren. De Vasco kiest daar zelf de
+stand bij. Hij hoeft daarvoor niet op **Auto** te staan.
+
+<Callout type="warn" title="Let op">
+Dit is nog experimenteel. Een T500 schakelde vanzelf van midden naar hoog. Of hij ook vanzelf weer terugschakelt, is nog
+niet bevestigd.
 </Callout>
 
 ### Hoe koppelen eruitziet op de bus
@@ -90,6 +111,10 @@ Doe hetzelfde voor de vochtigheid van bijvoorbeeld de badkamersensor.
 Homey **herhaalt de laatste waarden elke 5 minuten**, zoals een echte sensor. Komt er een tijdje geen nieuwe waarde
 binnen, dan ziet de unit de sensor dus niet als verdwenen.
 
+Komt er een **uur** lang geen nieuwe waarde, dan telt de oude niet meer mee. Zo blijft de unit niet op hoog staan als je
+sensor uitvalt. Zonder andere waarden wordt de ventilatievraag 0 %. Dat geldt ook voor **Vraag de unit om [%] %
+ventilatie**: laat je flow die vraag elk half uur herhalen als hij langer moet gelden.
+
 ## Ventilatievraag uitrekenen
 
 Onder *Instellingen → Ventilatievraag* bepaal je hoe de sensor zijn vraag berekent.
@@ -118,6 +143,6 @@ Tussen het lage en het hoge punt loopt de vraag **lineair** op. Van CO₂ en voc
 Onder *Instellingen → Bus* staan het adres dat Homey speelt en de unit waaraan de sensor gekoppeld is.
 
 <Callout type="idea">
-De unit moet in **Auto** staan om op de ventilatievraag te reageren. Zet je hem handmatig op laag of hoog, dan
+Een Orcon moet in **Auto** staan om op de ventilatievraag te reageren. Zet je hem handmatig op laag of hoog, dan
 negeert hij sensoren tot je hem terugzet.
 </Callout>

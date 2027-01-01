@@ -1,0 +1,20 @@
+{
+  "type": "boolean",
+  "title": {
+    "en": "Fireplace mode",
+    "nl": "Haardstand"
+  },
+  "getable": true,
+  "setable": false,
+  "uiComponent": "sensor",
+  "icon": "/assets/capabilities/fireplace.svg",
+  "insights": true,
+  "insightsTitleTrue": {
+    "en": "On",
+    "nl": "Aan"
+  },
+  "insightsTitleFalse": {
+    "en": "Off",
+    "nl": "Uit"
+  }
+}

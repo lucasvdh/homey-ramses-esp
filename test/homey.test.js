@@ -7,6 +7,7 @@ import {
 import { Gateway } from '../lib/domain/Gateway.js';
 import { CapabilityStore } from '../lib/homey/CapabilityStore.js';
 import { FanCards, FanFlowCards } from '../lib/homey/flows/FanFlowCards.js';
+import { VascoCards, VascoFlowCards } from '../lib/homey/flows/VascoFlowCards.js';
 import { FlowCardSet } from '../lib/homey/flows/FlowCardSet.js';
 import { GatewayCards, GatewayFlowCards } from '../lib/homey/flows/GatewayFlowCards.js';
 import { RemoteCards, RemoteFlowCards, SENSOR_PREFIX } from '../lib/homey/flows/RemoteFlowCards.js';
@@ -24,6 +25,9 @@ import { RamsesApi } from '../lib/homey/RamsesApi.js';
 import { LEGACY_CAPABILITIES, READING_BINDINGS, ReadingCapabilities } from '../lib/homey/ReadingCapabilities.js';
 import { FanPresenter } from '../lib/homey/FanPresenter.js';
 import { FanStatus } from '../lib/homey/FanStatus.js';
+import {
+  calculatedFlow, toCubicMetres, VASCO_BINDINGS, VascoFlow,
+} from '../lib/homey/VascoFlows.js';
 import { Channels, RealtimeHub } from '../lib/homey/RealtimeHub.js';
 import { Role } from '../lib/ramses/BusScanner.js';
 import { Packet } from '../lib/ramses/Packet.js';
@@ -168,6 +172,70 @@ describe('ReadingCapabilities', () => {
   });
 });
 
+describe('Vasco air flows', () => {
+  const FLOWS = [VascoFlow.CALCULATED, VascoFlow.SUPPLY, VascoFlow.EXHAUST];
+
+  it('calculates the flow as the Vasco app shows it', () => {
+    const full = { supplyMax: 350, exhaustMax: 350 };
+
+    // A T500 with its fans at 25 and 60 %, while the app showed 148,7 m³/h.
+    assert.equal(calculatedFlow({ supplySpeed: 25, exhaustSpeed: 60, ...full }), 148.7);
+    assert.equal(calculatedFlow({ supplySpeed: 100, exhaustSpeed: 100, ...full }), 350);
+    assert.equal(calculatedFlow({ supplySpeed: 0, exhaustSpeed: 0, ...full }), 0);
+    // An X425 of which both sides are set differently.
+    assert.equal(calculatedFlow({
+      supplySpeed: 60, exhaustSpeed: 61, supplyMax: 400, exhaustMax: 405,
+    }), 243.5);
+  });
+
+  it('calculates nothing until the unit reported all it takes', () => {
+    const values = {
+      supplySpeed: 60, exhaustSpeed: 60, supplyMax: 350, exhaustMax: 350,
+    };
+
+    for (const key of Object.keys(values)) {
+      assert.equal(calculatedFlow({ ...values, [key]: undefined }), null);
+    }
+
+    assert.equal(calculatedFlow({ ...values, supplyMax: 0 }), null);
+  });
+
+  it('turns l/s back into the whole m³/h of the unit', () => {
+    assert.deepEqual([61.66, 27.5, 24.72, 11.11, 208.33].map(toCubicMetres), [222, 99, 89, 40, 750]);
+  });
+
+  it('shows the flows side by side, whatever else the unit reports', async () => {
+    const host = new FakeCapabilityHost(['ramses_fan_mode']);
+    const readings = new ReadingCapabilities(new CapabilityStore(host, recordingLogger()), VASCO_BINDINGS);
+
+    await Promise.all([
+      readings.apply('fanSpeed', 60),
+      readings.apply('exhaustFlow', 27.5),
+      readings.apply('co2', 650),
+      readings.apply('supplyFlow', 61.66),
+      readings.apply('filterRemaining', 61),
+    ]);
+
+    const shown = [...host.values.keys()];
+
+    assert.deepEqual(shown.slice(shown.indexOf(FLOWS[0]), shown.indexOf(FLOWS[0]) + 3), FLOWS);
+    assert.equal(host.values.get(VascoFlow.SUPPLY), 222);
+    assert.equal(host.values.get(VascoFlow.EXHAUST), 99);
+    assert.equal(host.values.get('measure_co2'), 650);
+  });
+
+  it('shows the fireplace mode on a Vasco only', async () => {
+    const host = new FakeCapabilityHost();
+    const store = new CapabilityStore(host, recordingLogger());
+
+    await new ReadingCapabilities(store).apply('fireplace', true);
+    assert.equal(host.hasCapability('ramses_fireplace'), false);
+
+    await new ReadingCapabilities(store, VASCO_BINDINGS).apply('fireplace', true);
+    assert.equal(host.values.get('ramses_fireplace'), true);
+  });
+});
+
 describe('ReadingCapabilities migration', () => {
   it('removes the capabilities of earlier versions', async () => {
     const host = new FakeCapabilityHost(['ramses_fan_level', 'ramses_fan_mode', 'measure_co2']);
@@ -213,8 +281,8 @@ describe('FanStatus', () => {
 
   it('numbers the mode for Insights, from off up to auto', () => {
     assert.deepEqual(
-      ['off', 'away', 'low', 'medium', 'high', 'auto'].map((mode) => FanStatus.level(mode)),
-      [0, 1, 2, 3, 4, 5],
+      ['off', 'away', 'low', 'medium', 'high', 'auto', 'holiday', 'party'].map((mode) => FanStatus.level(mode)),
+      [0, 1, 2, 3, 4, 5, 6, 7],
     );
     assert.equal(FanStatus.level('turbo'), null);
     assert.equal(FanStatus.LEVEL_CAPABILITY, 'measure_ramses_fan_mode_level');
@@ -223,11 +291,7 @@ describe('FanStatus', () => {
 
 describe('FanPresenter', () => {
   it('presents the mode and readings', () => {
-    const view = FanPresenter.view(fanSource({
-      ramses_fan_mode: 'high',
-      measure_co2: 650,
-      measure_humidity: 'x',
-    }));
+    const view = FanPresenter.view(fanSource({ measure_co2: 650, measure_humidity: 'x' }, { mode: 'high' }));
 
     assert.deepEqual(view, {
       id: UNIT,
@@ -241,8 +305,7 @@ describe('FanPresenter', () => {
     });
   });
 
-  it('prefers the live mode over the stored one', () => {
-    assert.equal(FanPresenter.view(fanSource({ ramses_fan_mode: 'high' }, { mode: 'low' })).mode, 'low');
+  it('leaves a mode that is not known empty', () => {
     assert.equal(FanPresenter.view(fanSource({})).mode, null);
   });
 });
@@ -791,6 +854,64 @@ describe('FanFlowCards', () => {
     assert.equal(await flow.triggers.get(FanCards.MODE_CHANGED_TO).listener({ mode: 'low' }, { mode: 'high' }), false);
     assert.equal(await flow.triggers.get(FanCards.FLOWS_IMBALANCED).listener({ percent: 55 }, { percent: 55 }), true);
     assert.equal(await flow.triggers.get(FanCards.FLOWS_IMBALANCED).listener({ percent: 56 }, { percent: 55 }), false);
+  });
+});
+
+describe('VascoFlowCards', () => {
+  it('wires the modes and the fireplace mode of a Vasco to cards of its own', async () => {
+    const flow = new FakeFlow();
+    /** @type {string[]} */
+    const calls = [];
+    const device = {
+      unit: {
+        mode: 'party',
+        setMode: async (/** @type {string} */ mode) => calls.push(`mode:${mode}`),
+        fireplace: async (/** @type {number} */ minutes) => calls.push(`fireplace:${minutes}`),
+      },
+    };
+
+    new VascoFlowCards(flow, recordingLogger()).register();
+
+    assert.equal(await flow.conditions.get(VascoCards.MODE_IS)?.({ device, mode: 'party' }), true);
+    await flow.actions.get(VascoCards.SET_MODE)?.({ device, mode: 'holiday' });
+    await flow.actions.get(VascoCards.START_FIREPLACE)?.({ device, minutes: 50 });
+    await flow.actions.get(VascoCards.STOP_FIREPLACE)?.({ device });
+    assert.deepEqual(calls, ['mode:holiday', 'fireplace:50', 'fireplace:0']);
+
+    const { listener } = flow.triggers.get(VascoCards.MODE_CHANGED_TO);
+
+    assert.equal(await listener({ mode: 'party' }, { mode: 'party' }), true);
+    assert.equal(await listener({ mode: 'low' }, { mode: 'party' }), false);
+    assert.equal(flow.actions.has(FanCards.SET_MODE), false);
+  });
+
+  it('fires its own card for a mode, and the shared ones for the rest', () => {
+    const cards = VascoFlowCards.translate(new FanModeChanged('party', 'low', Source.UNIT)).map(({ card }) => card);
+
+    assert.deepEqual(cards, [FanCards.MODE_CHANGED, VascoCards.MODE_CHANGED_TO]);
+    assert.deepEqual(VascoFlowCards.translate(new ReadingChanged('fault', true, false)), [{ card: FanCards.FAULT_ON }]);
+  });
+
+  it('tells an imbalance with the flows in m³/h, on its own card', async () => {
+    const flow = new FakeFlow();
+    const event = new FlowsImbalanced({
+      percent: 55, lagging: 'exhaust', supply: 61.66, exhaust: 27.5,
+    });
+
+    assert.deepEqual(VascoFlowCards.translate(event), [{
+      card: VascoCards.FLOWS_IMBALANCED,
+      tokens: {
+        percent: 55, lagging: 'exhaust', supply: 222, exhaust: 99,
+      },
+      state: { percent: 55 },
+    }]);
+
+    new VascoFlowCards(flow, recordingLogger()).register();
+
+    const { listener } = flow.triggers.get(VascoCards.FLOWS_IMBALANCED);
+
+    assert.equal(await listener({ percent: 55 }, { percent: 55 }), true);
+    assert.equal(await listener({ percent: 56 }, { percent: 55 }), false);
   });
 });
 

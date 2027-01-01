@@ -15,7 +15,7 @@ description: "All flow cards of the app, with examples."
 | **The unit reported a fault** | | |
 | **The fault of the unit is gone** | | |
 | **The filter needs replacing** | | When the unit turns on its filter alarm. |
-| **Supply and exhaust differ by at least [percentage]%** | *Difference*, *Lagging air flow*, *Supply air flow*, *Exhaust air flow* | For heat recovery units that report both air flows. When one flow has lagged behind for half an hour, at most once a day. Often a dirty filter, sometimes a closed valve or blocked duct. |
+| **Supply and exhaust differ by at least [percentage]%** | *Difference*, *Lagging air flow*, *Supply air flow*, *Exhaust air flow* | For heat recovery units that report both air flows. When one flow has lagged behind for half an hour, at most once a day. Does not count while defrosting or in fireplace mode. The flows are in l/s, on a *Vasco heat recovery unit* in m³/h. Often a dirty filter, sometimes a closed valve or blocked duct. |
 
 ### And…
 
@@ -28,9 +28,11 @@ description: "All flow cards of the app, with examples."
 
 | Card | Notes |
 |---|---|
-| **Set the fan mode to [mode]** | Low, medium, high, auto, away or off (what your brand supports). |
+| **Set the fan mode to [mode]** | Low, medium, high, auto, away or off, and on a *Vasco heat recovery unit* also holiday and party (what your brand supports). |
 | **Run on high for [minutes] minutes** | Boost of 1–255 minutes; the unit then falls back. |
-| **Set the bypass to [auto / open / closed]** | Only for units with a bypass. |
+| **Set the bypass to [auto / open / closed]** | Only for units with a bypass; not for the type *Vasco heat recovery unit*. |
+| **Run fireplace mode for [minutes] minutes** | *Vasco heat recovery unit* only, up to 90 minutes. 0 minutes turns it off. |
+| **Turn off fireplace mode** | *Vasco heat recovery unit* only. |
 | **Set [parameter] to [value]** | For heat recovery units with parameters. Start typing to search for a parameter. |
 | **Reset the filter counter** | After replacing the filter. |
 | **Ask the unit for its status** | Makes the unit report all its values right away. |

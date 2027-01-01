@@ -6,7 +6,7 @@ import { FanCommands, MAX_BOOST_MINUTES, StatusCode } from '../lib/ramses/comman
 import { decode, decodedCodes, Reading } from '../lib/ramses/decoders.js';
 import { FanMode, fanModes } from '../lib/ramses/FanMode.js';
 import {
-  DEFAULT_SCHEME, SCHEMES, schemeById, schemeByOem, schemeBySuffix,
+  DEFAULT_SCHEME, learntScheme, SCHEMES, schemeById, schemeByOem, schemeBySuffix, VASCO_OR_CLIMARAD,
 } from '../lib/ramses/FanScheme.js';
 import {
   BROADCAST, isAddress, isDeviceAddress, NO_ADDRESS, Packet, unwrap,
@@ -187,9 +187,33 @@ describe('FanScheme', () => {
     assert.equal(schemeById('vasco'), SCHEMES.vasco);
     assert.equal(schemeById('nonsense'), DEFAULT_SCHEME);
     assert.equal(schemeById(undefined), DEFAULT_SCHEME);
-    assert.equal(schemeBySuffix('06'), SCHEMES.vasco);
+    assert.equal(schemeBySuffix('06'), VASCO_OR_CLIMARAD);
+    assert.equal(schemeById('vasco_or_climarad'), VASCO_OR_CLIMARAD);
     assert.equal(schemeBySuffix('0a'), SCHEMES.nuaire);
     assert.equal(schemeBySuffix('04'), null);
+  });
+
+  it('treats a remote of Vasco or ClimaRad as either, until the unit names its maker', () => {
+    assert.ok(!Object.values(SCHEMES).includes(VASCO_OR_CLIMARAD));
+    assert.equal(VASCO_OR_CLIMARAD.fireplace, null);
+    assert.equal(VASCO_OR_CLIMARAD.params, SCHEMES.climarad.params);
+
+    for (const scheme of [SCHEMES.vasco, SCHEMES.climarad]) {
+      assert.equal(VASCO_OR_CLIMARAD.suffix, scheme.suffix);
+      assert.deepEqual(VASCO_OR_CLIMARAD.boost, scheme.boost);
+
+      for (const mode of VASCO_OR_CLIMARAD.modes()) {
+        assert.equal(VASCO_OR_CLIMARAD.rateOf(mode), scheme.rateOf(mode));
+      }
+    }
+  });
+
+  it('takes a Vasco an earlier version learnt from a remote as either', () => {
+    assert.equal(learntScheme({ scheme: 'vasco' }), VASCO_OR_CLIMARAD);
+    assert.equal(learntScheme({ scheme: 'vasco', brand: null }), VASCO_OR_CLIMARAD);
+    assert.equal(learntScheme({ scheme: 'vasco', brand: 'vasco' }), SCHEMES.vasco);
+    assert.equal(learntScheme({ scheme: 'nuaire' }), SCHEMES.nuaire);
+    assert.equal(learntScheme({}), DEFAULT_SCHEME);
   });
 
   it('finds the scheme by the maker a unit reports', () => {
@@ -360,6 +384,21 @@ describe('FanCommands', () => {
     assert.equal(vasco.setMode('auto').payload, '000506');
     // As its own remote VMN-17LMP01 sends it.
     assert.equal(vasco.boost(30).payload, '00021E04060000');
+  });
+
+  it('sets holiday, party and fireplace mode as the Vasco gateway does', () => {
+    const vasco = new FanCommands({ remote: '29:173894', unit: '32:123456', scheme: SCHEMES.vasco });
+
+    assert.equal(vasco.setMode('holiday').payload, '000608');
+    assert.equal(vasco.setMode('party').payload, '000708');
+    assert.equal(vasco.setMode('medium').payload, '000306');
+    assert.equal(vasco.fireplace(50).payload, '00023208080000');
+    assert.equal(vasco.fireplace(0).payload, '00020008080000');
+    assert.throws(() => vasco.fireplace(-1), ValidationError);
+    assert.throws(() => vasco.fireplace(91), ValidationError);
+    assert.throws(() => vasco.fireplace(Number.NaN), ValidationError);
+    assert.throws(() => commands.fireplace(30), /no fireplace mode/);
+    assert.throws(() => commands.setMode('party'), ValidationError);
   });
 
   it('resets the filter and requests the status', () => {

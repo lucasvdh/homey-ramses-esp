@@ -61,6 +61,10 @@
       "method": "GET",
       "path": "/devices"
     },
+    "getParams": {
+      "method": "GET",
+      "path": "/params"
+    },
     "getPackets": {
       "method": "GET",
       "path": "/packets"

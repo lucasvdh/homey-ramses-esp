@@ -1,0 +1,297 @@
+{
+  "triggers": [
+    {
+      "id": "fan_mode_changed_to",
+      "title": {
+        "en": "The fan mode changed to…",
+        "nl": "De ventilatiestand veranderde naar…"
+      },
+      "titleFormatted": {
+        "en": "The fan mode changed to [[mode]]",
+        "nl": "De ventilatiestand veranderde naar [[mode]]"
+      },
+      "args": [
+        {
+          "name": "mode",
+          "type": "dropdown",
+          "values": [
+            {
+              "id": "low",
+              "label": {
+                "en": "Low",
+                "nl": "Laag"
+              }
+            },
+            {
+              "id": "medium",
+              "label": {
+                "en": "Medium",
+                "nl": "Midden"
+              }
+            },
+            {
+              "id": "high",
+              "label": {
+                "en": "High",
+                "nl": "Hoog"
+              }
+            },
+            {
+              "id": "auto",
+              "label": {
+                "en": "Auto",
+                "nl": "Auto"
+              }
+            },
+            {
+              "id": "away",
+              "label": {
+                "en": "Away",
+                "nl": "Afwezig"
+              }
+            },
+            {
+              "id": "off",
+              "label": {
+                "en": "Off",
+                "nl": "Uit"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "flows_imbalanced",
+      "title": {
+        "en": "Supply and exhaust are out of balance",
+        "nl": "Toevoer en afvoer zijn uit balans"
+      },
+      "titleFormatted": {
+        "en": "Supply and exhaust differ by at least [[percent]]%",
+        "nl": "Toevoer en afvoer verschillen minstens [[percent]]%"
+      },
+      "hint": {
+        "en": "For heat recovery units that report both air flows. Starts when one flow has lagged behind the other for half an hour, at most once a day. Often a dirty filter, but a closed valve or blocked duct is possible too.",
+        "nl": "Voor warmteterugwinunits die beide debieten melden. Start als één luchtstroom een half uur achterblijft bij de andere, hooguit één keer per dag. Vaak een vuil filter, maar een dicht ventiel of verstopt kanaal kan ook."
+      },
+      "args": [
+        {
+          "name": "percent",
+          "type": "number",
+          "min": 10,
+          "max": 90,
+          "step": 1,
+          "placeholder": {
+            "en": "30",
+            "nl": "30"
+          }
+        }
+      ],
+      "tokens": [
+        {
+          "name": "percent",
+          "type": "number",
+          "title": {
+            "en": "Difference (%)",
+            "nl": "Verschil (%)"
+          },
+          "example": 55
+        },
+        {
+          "name": "lagging",
+          "type": "string",
+          "title": {
+            "en": "Lagging air flow",
+            "nl": "Achterblijvende luchtstroom"
+          },
+          "example": "exhaust"
+        },
+        {
+          "name": "supply",
+          "type": "number",
+          "title": {
+            "en": "Supply air flow (l/s)",
+            "nl": "Toevoerdebiet (l/s)"
+          },
+          "example": 63.6
+        },
+        {
+          "name": "exhaust",
+          "type": "number",
+          "title": {
+            "en": "Exhaust air flow (l/s)",
+            "nl": "Afvoerdebiet (l/s)"
+          },
+          "example": 28.3
+        }
+      ]
+    }
+  ],
+  "conditions": [
+    {
+      "id": "fan_mode_is",
+      "title": {
+        "en": "The fan mode !{{is|isn't}}…",
+        "nl": "De ventilatiestand !{{is|is niet}}…"
+      },
+      "titleFormatted": {
+        "en": "The fan mode !{{is|isn't}} [[mode]]",
+        "nl": "De ventilatiestand !{{is|is niet}} [[mode]]"
+      },
+      "args": [
+        {
+          "name": "mode",
+          "type": "dropdown",
+          "values": [
+            {
+              "id": "low",
+              "label": {
+                "en": "Low",
+                "nl": "Laag"
+              }
+            },
+            {
+              "id": "medium",
+              "label": {
+                "en": "Medium",
+                "nl": "Midden"
+              }
+            },
+            {
+              "id": "high",
+              "label": {
+                "en": "High",
+                "nl": "Hoog"
+              }
+            },
+            {
+              "id": "auto",
+              "label": {
+                "en": "Auto",
+                "nl": "Auto"
+              }
+            },
+            {
+              "id": "away",
+              "label": {
+                "en": "Away",
+                "nl": "Afwezig"
+              }
+            },
+            {
+              "id": "off",
+              "label": {
+                "en": "Off",
+                "nl": "Uit"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "id": "set_fan_mode",
+      "title": {
+        "en": "Set the fan mode",
+        "nl": "Zet de ventilatiestand"
+      },
+      "titleFormatted": {
+        "en": "Set the fan mode to [[mode]]",
+        "nl": "Zet de ventilatiestand op [[mode]]"
+      },
+      "args": [
+        {
+          "name": "mode",
+          "type": "dropdown",
+          "values": [
+            {
+              "id": "low",
+              "label": {
+                "en": "Low",
+                "nl": "Laag"
+              }
+            },
+            {
+              "id": "medium",
+              "label": {
+                "en": "Medium",
+                "nl": "Midden"
+              }
+            },
+            {
+              "id": "high",
+              "label": {
+                "en": "High",
+                "nl": "Hoog"
+              }
+            },
+            {
+              "id": "auto",
+              "label": {
+                "en": "Auto",
+                "nl": "Auto"
+              }
+            },
+            {
+              "id": "away",
+              "label": {
+                "en": "Away",
+                "nl": "Afwezig"
+              }
+            },
+            {
+              "id": "off",
+              "label": {
+                "en": "Off",
+                "nl": "Uit"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "set_bypass",
+      "title": {
+        "en": "Set the bypass",
+        "nl": "Zet de bypass"
+      },
+      "titleFormatted": {
+        "en": "Set the bypass to [[mode]]",
+        "nl": "Zet de bypass op [[mode]]"
+      },
+      "args": [
+        {
+          "name": "mode",
+          "type": "dropdown",
+          "values": [
+            {
+              "id": "auto",
+              "label": {
+                "en": "Auto",
+                "nl": "Auto"
+              }
+            },
+            {
+              "id": "on",
+              "label": {
+                "en": "Open",
+                "nl": "Open"
+              }
+            },
+            {
+              "id": "off",
+              "label": {
+                "en": "Closed",
+                "nl": "Dicht"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

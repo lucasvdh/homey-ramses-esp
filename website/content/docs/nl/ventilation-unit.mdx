@@ -59,6 +59,10 @@ Verandert de waarschuwing in *Geen unit antwoordde*? Dan stond de unit niet (mee
 binnen 2 minuten.
 </Callout>
 
+**Vasco:** haal de stekker er 30 seconden uit, steek hem terug en wacht 2 minuten tot de ventilatoren gestart zijn.
+Daarna koppelt de unit 10 minuten lang. Homey meldt zich bij een Vasco als Vasco-afstandsbediening en probeert het
+4 minuten.
+
 ## Bedienen
 
 ### Ventilatiestand
@@ -73,6 +77,7 @@ De kaart van het apparaat heeft een keuzelijst **Ventilatiestand**:
 | **Auto** | De unit regelt zelf op basis van zijn sensoren (CO₂, vocht) |
 | **Afwezig** | Minimale ventilatie |
 | **Uit** | Alleen als het merk dat ondersteunt |
+| **Vakantie**, **Party** | Alleen bij het type *Vasco WTW* |
 
 Niet elk merk kent elke stand. Kies je een stand die jouw merk niet heeft, dan meldt Homey welke standen wel kunnen.
 
@@ -84,10 +89,17 @@ het dashboard staat de stand als woord (*Status*).
 Met de flowkaart *Draai N minuten op hoog* draait de unit tijdelijk op hoog en valt daarna terug. Een boost duurt 1 tot
 255 minuten. Bij Orcon gebruikt Homey dezelfde lange boost als de echte remote (hoog, daarna auto).
 
+### Haardstand (Vasco)
+
+De unit voert dan tijdelijk meer lucht toe dan af, zodat er geen rook in huis komt. Start hem met de flowkaart
+*Zet de haardstand N minuten aan* (tot 90 minuten) en stop hem eerder met *Zet de haardstand uit*. Een andere stand kiezen
+stopt de haardstand niet. **Haardstand** toont of hij aan is; de resterende tijd meldt de unit niet.
+
 ### Bypass
 
 Heeft je unit een bypass (de meeste WTW-units), dan verschijnt de keuzelijst **Bypass** zodra de unit zijn
 bypassstand meldt: **Auto**, **Open** of **Dicht**. Ook via de flowkaart *Zet de bypass op …*.
+Voor een *Vasco WTW* is die kaart er niet: een T500 regelt zijn bypass zelf, met de temperaturen uit de instellingen.
 
 ### Filter
 
@@ -154,7 +166,7 @@ verraden (Vasco/ClimaRad en Nuaire zijn herkenbaar). **Kloppen de standen niet, 
 |---|---|
 | Orcon | afwezig, laag, midden, hoog, auto, uit |
 | Itho | uit, afwezig, laag, midden, hoog |
-| Vasco | uit, afwezig, laag, midden, hoog, auto |
+| Vasco | uit, afwezig, laag, midden, hoog, auto; met het type *Vasco WTW* ook vakantie en party |
 | ClimaRad | uit, afwezig, laag, midden, hoog, auto |
 | Nuaire | midden, hoog |
 
@@ -199,14 +211,25 @@ apparaat. De tabel komt van een T500. Homey gebruikt het bereik dat de unit zelf
 | Hoogstand: toevoer / afvoer | m³/h |
 | Partystand, middenstand, laagstand, vakantiestand: toevoer / afvoer | % |
 | Bypass: binnentemperatuur | °C |
+| Bypass: dicht onder buitentemperatuur | °C |
+| Bypass: temperatuurverschil | °C |
+| Bypass: cyclustijd | 600–7200 seconden |
 | Voorverwarming: buitentemperatuur | °C |
 | Minimale toevoertemperatuur | °C |
 | Filter vervangen na | dagen |
+| Laagste / hoogste ventilatorsnelheid per stand | % |
 
 <Callout type="error" title="Waarschuwing">
 Parameters veranderen het gedrag van je unit blijvend. Noteer de oude waarde voordat je iets aanpast. Te lage
 ventilatie kan leiden tot vocht- en schimmelproblemen.
 </Callout>
+
+Een Vasco toont zijn debieten bij elkaar, in m³/h:
+
+| Waarde | Betekenis |
+|---|---|
+| Debiet | Berekend zoals de Vasco-app: gemiddelde ventilatorsnelheid × het debiet van de hoogstand. Volgt een andere stand vlot, maar merkt een vuil filter niet op. |
+| Toevoer (gemeten), Afvoer (gemeten) | Wat de unit meet. Loopt na een andere stand zo'n tien minuten achter. Metingen boven 500 m³/h kan de unit niet halen; die slaat Homey over. |
 
 Parameters zijn ook vanuit een flow te zetten met **Zet [parameter] op [waarde]**.
 

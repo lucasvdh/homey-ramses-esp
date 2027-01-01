@@ -8,8 +8,12 @@ import { FanCards, FanFlowCards } from '../lib/homey/flows/FanFlowCards.js';
 import { FanCommands } from '../lib/ramses/commands.js';
 import { decode } from '../lib/ramses/decoders.js';
 import {
-  decodeParam, encodeParam, FAN_PARAMS, paramById, VASCO_PARAMS,
+  checkPair, decodeParam, encodeParam, FAN_PARAMS, paramById, VASCO_PARAMS, writeOrder,
 } from '../lib/ramses/FanParams.js';
+import { GatewayRegistry } from '../lib/homey/GatewayRegistry.js';
+import { RingBuffer } from '../lib/homey/PacketPresenter.js';
+import { ParamInventory } from '../lib/homey/ParamInventory.js';
+import { RamsesApi } from '../lib/homey/RamsesApi.js';
 import { SCHEMES } from '../lib/ramses/FanScheme.js';
 import { Packet } from '../lib/ramses/Packet.js';
 import { FakeFlow, recordingLogger } from './fakes.js';
@@ -159,9 +163,22 @@ describe('Vasco parameters', () => {
     '0000510A000000001900000000000000640000000164': ['51', 25],
     '0000520B000000001900000000000000640000000164': ['52', 25],
     '0000202B91000000DCFFFFFF38000001F40000000164': ['20', 22],
+    '0000212C9100000096FFFFFF38000001F40000000164': ['21', 15],
+    '0000222D910000001EFFFFFF38000001F40000000164': ['22', 3],
+    '0000232E100000070800000000FFFFFFFF0000000164': ['23', 1800],
     '0000242F910000FFE2FFFFFF38000001F40000000164': ['24', -3],
     '000025309100000064FFFFFF38000001F40000000164': ['25', 10],
     '00002B3810000002D000000000000007080000001E64': ['2B', 720],
+    '00000E11000000000C00000000000000640000000164': ['0E', 12],
+    '00000F12000000001E00000000000000640000000164': ['0F', 30],
+    '00001013000000001900000000000000640000000164': ['10', 25],
+    '00001114000000003C00000000000000640000000164': ['11', 60],
+    '00001215000000003200000000000000640000000164': ['12', 50],
+    '00001316000000006400000000000000640000000164': ['13', 100],
+    '00005817000000000C00000000000000640000000164': ['58', 12],
+    '00005918000000001E00000000000000640000000164': ['59', 30],
+    '00005A19000000003200000000000000640000000164': ['5A', 50],
+    '00005B1A000000006400000000000000640000000164': ['5B', 100],
   });
 
   it('reads every parameter as the Vasco app shows it', () => {
@@ -184,6 +201,88 @@ describe('Vasco parameters', () => {
     assert.equal(encodeParam('07', 40, low, VASCO_PARAMS), '00000700000000002800000000000000000000000000');
     assert.equal(encodeParam('24', -4, frost, VASCO_PARAMS), `0000240091${'0000FFD8'}${'0'.repeat(26)}`);
     assert.throws(() => encodeParam('07', 101, low, VASCO_PARAMS), /between 0 and 100/);
+  });
+
+  it('keeps the cycle time of the bypass within a range of its own, as the unit sets no maximum', () => {
+    const cycle = decodeParam('0000232E100000070800000000FFFFFFFF0000000164', VASCO_PARAMS);
+
+    assert.deepEqual(cycle && [cycle.min, cycle.max, cycle.step], [600, 7200, 1]);
+    assert.equal(encodeParam('23', 3600, cycle, VASCO_PARAMS), `000023001000000E10${'0'.repeat(26)}`);
+    assert.throws(() => encodeParam('23', 0, cycle, VASCO_PARAMS), /between 600 and 7200/);
+    assert.throws(() => encodeParam('23', 7201, cycle, VASCO_PARAMS), /between 600 and 7200/);
+    assert.equal(decodeParam('0000232E000000070800000000FFFFFFFF0000000164', VASCO_PARAMS), null);
+  });
+
+  it('keeps the lowest fan speed of a mode at or below the highest', async () => {
+    /** @type {string[]} */
+    const sent = [];
+    const fan = new FanUnit({
+      address: UNIT,
+      remote: REMOTE,
+      gateway: GATEWAY,
+      scheme: SCHEMES.vasco,
+      send: async (frame) => {
+        sent.push(frame.payload.slice(4, 18));
+      },
+    });
+    const report = (/** @type {string} */ payload) => {
+      fan.accept(packet(`RP --- ${UNIT} ${GATEWAY} --:------ 2411 022 ${payload}`));
+    };
+
+    report('00001013000000001900000000000000640000000164');
+    await assert.rejects(fan.setParams({ 10: 30 }), /highest fan speed" yet/);
+
+    report('00001114000000003C00000000000000640000000164');
+    await assert.rejects(fan.setParams({ 10: 61 }), /cannot be above/);
+    await assert.rejects(fan.setParams({ 11: 24 }), /cannot be below/);
+    await fan.setParams({ 10: 60 });
+    await assert.rejects(fan.setParams({ 11: 59 }), /cannot be below/);
+    await fan.setParams({ 11: 60 });
+    await assert.rejects(fan.setParams({ 10: 70, 11: 65 }), /cannot be below/);
+    assert.deepEqual(sent, ['1000000000003C', '1100000000003C']);
+
+    await fan.setParams({ 10: 70, 11: 80 });
+    assert.deepEqual(sent.slice(2), ['11000000000050', '10000000000046']);
+    // What was just sent counts, before the unit confirms it.
+    await fan.setParams({ 10: 80 });
+    await assert.rejects(fan.setParams({ 11: 79 }), /cannot be below/);
+  });
+
+  it('sends nothing when one of several is refused', async () => {
+    /** @type {string[]} */
+    const sent = [];
+    const fan = new FanUnit({
+      address: UNIT,
+      remote: REMOTE,
+      gateway: GATEWAY,
+      scheme: SCHEMES.vasco,
+      send: async (frame) => {
+        sent.push(frame.payload);
+      },
+    });
+
+    for (const payload of ['00001013000000001900000000000000640000000164', '00001114000000003C00000000000000640000000164']) {
+      fan.accept(packet(`RP --- ${UNIT} ${GATEWAY} --:------ 2411 022 ${payload}`));
+    }
+
+    await assert.rejects(fan.setParams({ 10: 30, 11: 101 }), ValidationError);
+    await assert.rejects(fan.setParams({ 10: 30, 12: 50 }), ValidationError);
+    assert.deepEqual(sent, []);
+    assert.equal(fan.param('10')?.value, 25);
+  });
+
+  it('writes the limit that widens the range first', () => {
+    const order = (/** @type {Record<string, number>} */ values) => writeOrder(
+      values,
+      (id) => ({ '0B': 350, '0E': 12, '0F': 30 })[id],
+      VASCO_PARAMS,
+    );
+
+    assert.deepEqual(order({ '0E': 40, '0F': 60 }), ['0F', '0E']);
+    assert.deepEqual(order({ '0F': 11, '0E': 10 }), ['0E', '0F']);
+    assert.deepEqual(order({ '0B': 300, '0E': 20, 10: 30 }).sort(), ['0B', '0E', '10']);
+    assert.deepEqual(writeOrder({ 31: 60, '3F': 20 }, () => 10), ['31', '3F']);
+    assert.doesNotThrow(() => checkPair('3F', 20, () => undefined));
   });
 
   it('ignores a parameter of another type, and writes none the unit did not report', () => {
@@ -215,11 +314,11 @@ describe('Vasco parameters', () => {
 
     fan.configure({ scheme: SCHEMES.vasco });
     assert.equal(fan.param('54'), null);
-    await assert.rejects(fan.setParam('54', 50), ValidationError);
-    await assert.rejects(fan.setParam('3F', 50), ValidationError);
+    await assert.rejects(fan.setParams({ 54: 50 }), ValidationError);
+    await assert.rejects(fan.setParams({ '3F': 50 }), ValidationError);
 
     fan.accept(reply);
-    await fan.setParam('54', 50);
+    await fan.setParams({ 54: 50 });
     assert.equal(sent.at(-1)?.payload, '00005400000000003200000000000000000000000000');
   });
 });
@@ -255,10 +354,10 @@ describe('FanUnit parameters', () => {
     assert.equal(fan.param('3d')?.value, 11);
     assert.ok(events.some((event) => event instanceof ParamChanged && event.param.id === '3D'));
 
-    await fan.setParam('3D', 12);
+    await fan.setParams({ '3D': 12 });
 
     assert.equal(sent.at(-1)?.payload, '00003D000F000000180000000000000050000000010032');
-    await assert.rejects(fan.setParam('3D', 45), ValidationError);
+    await assert.rejects(fan.setParams({ '3D': 45 }), ValidationError);
   });
 
   it('stops asking when the unit never answers parameter requests', async () => {
@@ -270,6 +369,17 @@ describe('FanUnit parameters', () => {
     assert.equal(fan.paramsSupported, false);
     assert.equal(sent.length, 2);
     assert.equal(fan.param('31'), null);
+  });
+
+  it('takes any value the unit sends as an answer, but not its own request', async () => {
+    const { fan } = unit();
+
+    await fan.readParam('31');
+    fan.accept(packet(`RP --- ${UNIT} ${GATEWAY} --:------ 2411 003 000031`));
+    assert.equal(fan.paramsSupported, null);
+
+    fan.accept(packet(`RP --- ${UNIT} ${GATEWAY} --:------ 2411 022 0000F00F000000002800000000000000640000000164`));
+    assert.equal(fan.paramsSupported, true);
   });
 
   it('needs a gateway to ask with', async () => {
@@ -286,9 +396,7 @@ describe('FanFlowCards parameters', () => {
     const calls = [];
     const cards = new FanFlowCards(flow, recordingLogger(), 'nl').register();
     const device = {
-      unit: {
-        setParam: async (/** @type {string} */ id, /** @type {number} */ value) => calls.push([id, value]),
-      },
+      writeParams: async (/** @type {Record<string, number>} */ values) => calls.push(values),
     };
     const search = flow.autocompletes.get(`${FanCards.SET_PARAM}.param`);
     const found = /** @type {Array<{ id: string, name: string }>} */ (await search?.('toevoer'));
@@ -302,6 +410,132 @@ describe('FanFlowCards parameters', () => {
     assert.equal(new FanFlowCards(flow, recordingLogger()).searchParams('comfort')[0].name, 'Comfort temperature');
 
     await flow.actions.get(FanCards.SET_PARAM)?.({ device, param: { id: '75' }, value: 21 });
-    assert.deepEqual(calls, [['75', 21]]);
+    assert.deepEqual(calls, [{ 75: 21 }]);
+  });
+});
+
+describe('ParamInventory', () => {
+  const VASCO_GATEWAY = '30:000001';
+
+  /** What a T500 answers: id, value, and the payload. */
+  const T500 = /** @type {Array<[string, number, string]>} */ ([
+    ['05', 400, '00000504100000019000000000000003E80000000564'],
+    ['07', 35, '00000706000000002300000000000000640000000164'],
+    ['08', 35, '00000807000000002300000000000000640000000164'],
+    ['09', 45, '00000908000000002D00000000000000640000000164'],
+    ['0A', 45, '00000A09000000002D00000000000000640000000164'],
+    ['0B', 350, '00000B0E100000015E00000000000003E80000000164'],
+    ['0C', 350, '00000C0F100000015E00000000000003E80000000164'],
+    ['20', 22, '0000202B91000000DCFFFFFF38000001F40000000164'],
+    ['24', -3, '0000242F910000FFE2FFFFFF38000001F40000000164'],
+    ['25', 10, '000025309100000064FFFFFF38000001F40000000164'],
+    ['2B', 720, '00002B3810000002D000000000000007080000001E64'],
+    ['51', 25, '0000510A000000001900000000000000640000000164'],
+    ['52', 25, '0000520B000000001900000000000000640000000164'],
+    ['53', 75, '0000530C000000004B00000000000000640000000164'],
+    ['54', 75, '0000540D000000004B00000000000000640000000164'],
+  ]);
+
+  /**
+   * @param {string} payload
+   * @param {{ verb?: string, to?: string }} [options]
+   */
+  const reply = (payload, { verb = 'RP', to = GATEWAY } = {}) => packet(
+    `${verb.padStart(2)} --- ${UNIT} ${to} --:------ 2411 ${String(payload.length / 2).padStart(3, '0')} ${payload}`,
+  );
+  const vasco = () => SCHEMES.vasco;
+
+  it('lists all a T500 reports, and admits which one it does not know', () => {
+    const inventory = new ParamInventory();
+
+    for (const [, , payload] of [...T500].reverse()) {
+      assert.equal(inventory.accept(reply(payload), { time: 1 }), true);
+    }
+
+    const params = inventory.list(vasco);
+
+    assert.deepEqual(params.map(({ id, value, payload }) => [id, value, payload]), T500);
+    assert.deepEqual(params.filter(({ status }) => status !== 'known').map(({ id }) => id), ['05']);
+    assert.deepEqual(params[0], {
+      unit: UNIT,
+      brand: 'vasco',
+      id: '05',
+      name: null,
+      status: 'unknown',
+      type: '10',
+      value: 400,
+      min: 0,
+      max: 1000,
+      step: 5,
+      units: null,
+      payload: T500[0][2],
+      askedBy: GATEWAY,
+      time: 1,
+    });
+    assert.equal(params.find(({ id }) => id === '24')?.min, -20);
+  });
+
+  it('reads 255 on a Vasco, where other brands mean unavailable, also without a name', () => {
+    const inventory = new ParamInventory();
+
+    inventory.accept(reply('0000050410000000FF00000000000003E80000000564'), { time: 1 });
+
+    assert.deepEqual(inventory.list(vasco).map(({ status, value }) => [status, value]), [['unknown', 255]]);
+    assert.deepEqual(inventory.list(() => null).map(({ status, value }) => [status, value]), [['unreadable', null]]);
+  });
+
+  it('is served by the web API', () => {
+    const inventory = new ParamInventory();
+
+    inventory.accept(reply(T500[1][2]), { time: 1 });
+
+    const options = { registry: new GatewayRegistry(), log: new RingBuffer(1), isPaired: () => true };
+    const api = new RamsesApi({ ...options, params: () => inventory.list(vasco) });
+
+    assert.deepEqual(api.params().map(({ id, value }) => [id, value]), [['07', 35]]);
+    assert.deepEqual(new RamsesApi(options).params(), []);
+  });
+
+  it('keeps the last report of each, whoever asked for it', () => {
+    const inventory = new ParamInventory();
+
+    inventory.accept(reply(T500[1][2]), { time: 1 });
+    inventory.accept(reply('00000706000000002800000000000000640000000164', { to: VASCO_GATEWAY }), { time: 2 });
+
+    const [param, ...others] = inventory.list(vasco);
+
+    assert.deepEqual([param.value, param.askedBy, param.time, others.length], [40, VASCO_GATEWAY, 2, 0]);
+  });
+
+  it('ignores requests, writes, echoes, broken frames and other codes', () => {
+    const inventory = new ParamInventory();
+    const payload = T500[1][2];
+
+    assert.equal(inventory.accept(packet(`RQ --- ${GATEWAY} ${UNIT} --:------ 2411 003 000007`), { time: 1 }), false);
+    assert.equal(inventory.accept(reply(payload, { verb: 'W' }), { time: 1 }), false);
+    assert.equal(inventory.accept(reply(payload), { echo: true, time: 1 }), false);
+    assert.equal(inventory.accept(reply(payload.slice(0, 40)), { time: 1 }), false);
+    assert.equal(inventory.accept(packet(`RP --- ${UNIT} ${GATEWAY} --:------ 31D9 003 000003`), { time: 1 }), false);
+    assert.deepEqual(inventory.list(vasco), []);
+  });
+
+  it('gives no name or value it is not sure of', () => {
+    const inventory = new ParamInventory();
+
+    inventory.accept(reply('0000070F0F0000002800000000000000640000000164'), { time: 1 });
+    inventory.accept(reply('00009904770000019000000000000003E80000000564'), { time: 1 });
+    inventory.accept(reply(T500[14][2]), { time: 1 });
+
+    const states = (/** @type {ReturnType<ParamInventory['list']>} */ params) => {
+      return params.map(({ id, status, name, value }) => [id, status, name?.en ?? null, value]);
+    };
+
+    assert.deepEqual(states(inventory.list(vasco)), [
+      ['07', 'other_type', null, null],
+      ['54', 'known', 'Party: exhaust', 75],
+      ['99', 'unreadable', null, null],
+    ]);
+    // 54 is the overrun of a humidity sensor on an Orcon: without the brand it has no name.
+    assert.deepEqual(states(inventory.list(() => null))[1], ['54', 'unknown', null, 75]);
   });
 });

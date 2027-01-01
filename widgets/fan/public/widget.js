@@ -11,6 +11,8 @@ const SPIN_SECONDS = Object.freeze({
   auto: 1.6,
   away: 5,
   off: 0,
+  holiday: 5,
+  party: 0.9,
 });
 
 const PHRASES = Object.freeze({
@@ -21,6 +23,8 @@ const PHRASES = Object.freeze({
     auto: 'Auto',
     away: 'Away',
     off: 'Off',
+    holiday: 'Holiday',
+    party: 'Party',
     unknown: 'Unknown',
     empty: 'No ventilation unit found. Add one first.',
     offline: 'not reachable',
@@ -32,6 +36,8 @@ const PHRASES = Object.freeze({
     auto: 'Auto',
     away: 'Afwezig',
     off: 'Uit',
+    holiday: 'Vakantie',
+    party: 'Party',
     unknown: 'Onbekend',
     empty: 'Geen ventilatie-unit gevonden. Voeg er eerst een toe.',
     offline: 'niet bereikbaar',

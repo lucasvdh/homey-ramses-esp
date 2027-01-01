@@ -15,7 +15,7 @@ description: "Alle flowkaarten van de app, met voorbeelden."
 | **De unit meldde een storing** | | |
 | **De storing van de unit is weg** | | |
 | **Het filter moet vervangen worden** | | Als de unit zijn filteralarm aanzet. |
-| **Toevoer en afvoer verschillen minstens [percentage]%** | *Verschil*, *Achterblijvende luchtstroom*, *Toevoerdebiet*, *Afvoerdebiet* | Voor WTW-units die beide debieten melden. Als één luchtstroom een half uur achterblijft, hooguit één keer per dag. Vaak een vuil filter, soms een dicht ventiel of verstopt kanaal. |
+| **Toevoer en afvoer verschillen minstens [percentage]%** | *Verschil*, *Achterblijvende luchtstroom*, *Toevoerdebiet*, *Afvoerdebiet* | Voor WTW-units die beide debieten melden. Als één luchtstroom een half uur achterblijft, hooguit één keer per dag. Telt niet tijdens ontdooien of de haardstand. De debieten zijn in l/s, bij het type *Vasco WTW* in m³/h. Vaak een vuil filter, soms een dicht ventiel of verstopt kanaal. |
 
 ### En…
 
@@ -28,9 +28,11 @@ description: "Alle flowkaarten van de app, met voorbeelden."
 
 | Kaart | Toelichting |
 |---|---|
-| **Zet de ventilatiestand op [stand]** | Laag, midden, hoog, auto, afwezig of uit (wat je merk ondersteunt). |
+| **Zet de ventilatiestand op [stand]** | Laag, midden, hoog, auto, afwezig of uit, en bij het type *Vasco WTW* ook vakantie en party (wat je merk ondersteunt). |
 | **Draai [minuten] minuten op hoog** | Boost van 1–255 minuten; daarna valt de unit terug. |
-| **Zet de bypass op [auto / open / dicht]** | Alleen voor units met bypass. |
+| **Zet de bypass op [auto / open / dicht]** | Alleen voor units met bypass; niet voor het type *Vasco WTW*. |
+| **Zet de haardstand [minuten] minuten aan** | Alleen *Vasco WTW*, tot 90 minuten. 0 minuten zet hem uit. |
+| **Zet de haardstand uit** | Alleen *Vasco WTW*. |
 | **Zet [parameter] op [waarde]** | Voor WTW-units met parameters. Begin te typen om een parameter te zoeken. |
 | **Zet de filterteller terug** | Na het vervangen van het filter. |
 | **Vraag de status van de unit op** | Laat de unit direct al zijn waarden melden. |

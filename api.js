@@ -30,6 +30,11 @@ export default {
   },
 
   /** @param {ApiRequest} request */
+  async getParams(request) {
+    return ramsesApi(request).params();
+  },
+
+  /** @param {ApiRequest} request */
   async getPackets(request) {
     return ramsesApi(request).packets();
   },

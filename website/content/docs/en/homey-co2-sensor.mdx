@@ -33,7 +33,28 @@ virtual sensor has no measurement of its own: its tiles show *–* until a flow 
 <Callout type="warn">
 Homey sends two offers in turn, every 5 seconds: first as a *control*, like an Orcon CO2 15RF, then as a *plain
 sensor* (`31E0`, `1298`, `2E10`). The unit accepts the one it knows. Orcon units accept the first; other brands
-may accept the second. Only Orcon has been verified so far.
+may accept the second. This has been verified on an Orcon. For a Vasco, follow the steps below.
+</Callout>
+
+### Binding to a Vasco (experimental)
+
+A Vasco only binds devices that say they are made by Vasco (`66` in the offer, where Orcon has `67`).
+
+1. If your Vasco is in Homey, the sensor takes the brand from it. If it is not, set **Brand of the unit** to **Vasco**
+   in the settings of the sensor and fill in its address under **Only bind to unit**. With more than one unit in
+   Homey, only fill in the address.
+2. Take the plug of the unit out for 30 seconds and put it back. Wait 2 minutes: the fans start after 90 seconds, and
+   the unit then binds for 10 minutes.
+3. Choose **Bind to a unit**. Homey keeps trying for 4 minutes.
+
+#### Automatic ventilation
+
+When the air is humid or high in CO₂, Homey asks the Vasco to ventilate harder. The Vasco picks the mode that goes with
+it. It does not have to be set to **Auto** for that.
+
+<Callout type="warn">
+This is still experimental. A T500 switched from medium to high by itself. Whether it also switches back by itself has
+not been confirmed yet.
 </Callout>
 
 ### What binding looks like on the bus
@@ -89,6 +110,10 @@ Do the same for the humidity of, for example, the bathroom sensor.
 Homey **repeats the last values every 5 minutes**, as a real sensor does. So if no new value arrives for a while, the
 unit doesn't consider the sensor gone.
 
+When no new value arrives for an **hour**, the old one no longer counts. That way the unit does not stay on high when
+your sensor drops out. Without other values the ventilation demand becomes 0 %. This also goes for **Ask the unit for
+[%] % ventilation**: have your flow repeat it every half hour if it has to last longer.
+
 ## Calculating the ventilation demand
 
 Under *Settings → Ventilation demand* you decide how the sensor calculates its demand.
@@ -117,6 +142,6 @@ Between the low and the high point the demand rises **linearly**. Of CO₂ and h
 Under *Settings → Bus* you find the address Homey plays and the unit the sensor is bound to.
 
 <Callout type="idea">
-The unit has to be in **Auto** to respond to the ventilation demand. Set it to low or high manually and it ignores
+An Orcon has to be in **Auto** to respond to the ventilation demand. Set it to low or high manually and it ignores
 sensors until you set it back.
 </Callout>

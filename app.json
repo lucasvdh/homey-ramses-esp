@@ -62,6 +62,10 @@
       "method": "GET",
       "path": "/devices"
     },
+    "getParams": {
+      "method": "GET",
+      "path": "/params"
+    },
     "getPackets": {
       "method": "GET",
       "path": "/packets"
@@ -147,6 +151,48 @@
         ]
       },
       {
+        "id": "fault_off",
+        "title": {
+          "en": "The fault of the unit is gone",
+          "nl": "De storing van de unit is weg"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=fan|vasco"
+          }
+        ]
+      },
+      {
+        "id": "fault_on",
+        "title": {
+          "en": "The unit reported a fault",
+          "nl": "De unit meldde een storing"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=fan|vasco"
+          }
+        ]
+      },
+      {
+        "id": "filter_dirty",
+        "title": {
+          "en": "The filter needs replacing",
+          "nl": "Het filter moet vervangen worden"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=fan|vasco"
+          }
+        ]
+      },
+      {
         "id": "fan_mode_changed_to",
         "title": {
           "en": "The fan mode changed to…",
@@ -160,7 +206,7 @@
           {
             "type": "device",
             "name": "device",
-            "filter": "driver_id=fan|vasco"
+            "filter": "driver_id=fan"
           },
           {
             "name": "mode",
@@ -213,56 +259,14 @@
         ]
       },
       {
-        "id": "fault_off",
-        "title": {
-          "en": "The fault of the unit is gone",
-          "nl": "De storing van de unit is weg"
-        },
-        "args": [
-          {
-            "type": "device",
-            "name": "device",
-            "filter": "driver_id=fan|vasco"
-          }
-        ]
-      },
-      {
-        "id": "fault_on",
-        "title": {
-          "en": "The unit reported a fault",
-          "nl": "De unit meldde een storing"
-        },
-        "args": [
-          {
-            "type": "device",
-            "name": "device",
-            "filter": "driver_id=fan|vasco"
-          }
-        ]
-      },
-      {
-        "id": "filter_dirty",
-        "title": {
-          "en": "The filter needs replacing",
-          "nl": "Het filter moet vervangen worden"
-        },
-        "args": [
-          {
-            "type": "device",
-            "name": "device",
-            "filter": "driver_id=fan|vasco"
-          }
-        ]
-      },
-      {
         "id": "flows_imbalanced",
         "title": {
-          "en": "Supply and exhaust are out of balance (filter may be dirty)",
-          "nl": "Toevoer en afvoer zijn uit balans (filter mogelijk vuil)"
+          "en": "Supply and exhaust are out of balance",
+          "nl": "Toevoer en afvoer zijn uit balans"
         },
         "titleFormatted": {
-          "en": "Supply and exhaust differ by at least [[percent]]% (filter may be dirty)",
-          "nl": "Toevoer en afvoer verschillen minstens [[percent]]% (filter mogelijk vuil)"
+          "en": "Supply and exhaust differ by at least [[percent]]%",
+          "nl": "Toevoer en afvoer verschillen minstens [[percent]]%"
         },
         "hint": {
           "en": "For heat recovery units that report both air flows. Starts when one flow has lagged behind the other for half an hour, at most once a day. Often a dirty filter, but a closed valve or blocked duct is possible too.",
@@ -272,7 +276,7 @@
           {
             "type": "device",
             "name": "device",
-            "filter": "driver_id=fan|vasco"
+            "filter": "driver_id=fan"
           },
           {
             "name": "percent",
@@ -808,9 +812,174 @@
             "filter": "driver_id=sensor"
           }
         ]
+      },
+      {
+        "id": "vasco_fan_mode_changed_to",
+        "title": {
+          "en": "The fan mode changed to…",
+          "nl": "De ventilatiestand veranderde naar…"
+        },
+        "titleFormatted": {
+          "en": "The fan mode changed to [[mode]]",
+          "nl": "De ventilatiestand veranderde naar [[mode]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=vasco"
+          },
+          {
+            "name": "mode",
+            "type": "dropdown",
+            "values": [
+              {
+                "id": "low",
+                "label": {
+                  "en": "Low",
+                  "nl": "Laag"
+                }
+              },
+              {
+                "id": "medium",
+                "label": {
+                  "en": "Medium",
+                  "nl": "Midden"
+                }
+              },
+              {
+                "id": "high",
+                "label": {
+                  "en": "High",
+                  "nl": "Hoog"
+                }
+              },
+              {
+                "id": "auto",
+                "label": {
+                  "en": "Auto",
+                  "nl": "Auto"
+                }
+              },
+              {
+                "id": "away",
+                "label": {
+                  "en": "Away",
+                  "nl": "Afwezig"
+                }
+              },
+              {
+                "id": "off",
+                "label": {
+                  "en": "Off",
+                  "nl": "Uit"
+                }
+              },
+              {
+                "id": "holiday",
+                "label": {
+                  "en": "Holiday",
+                  "nl": "Vakantie"
+                }
+              },
+              {
+                "id": "party",
+                "label": {
+                  "en": "Party",
+                  "nl": "Party"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "vasco_flows_imbalanced",
+        "title": {
+          "en": "Supply and exhaust are out of balance",
+          "nl": "Toevoer en afvoer zijn uit balans"
+        },
+        "titleFormatted": {
+          "en": "Supply and exhaust differ by at least [[percent]]%",
+          "nl": "Toevoer en afvoer verschillen minstens [[percent]]%"
+        },
+        "hint": {
+          "en": "For heat recovery units that report both air flows. Starts when one flow has lagged behind the other for half an hour, at most once a day. Often a dirty filter, but a closed valve or blocked duct is possible too.",
+          "nl": "Voor warmteterugwinunits die beide debieten melden. Start als één luchtstroom een half uur achterblijft bij de andere, hooguit één keer per dag. Vaak een vuil filter, maar een dicht ventiel of verstopt kanaal kan ook."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=vasco"
+          },
+          {
+            "name": "percent",
+            "type": "number",
+            "min": 10,
+            "max": 90,
+            "step": 1,
+            "placeholder": {
+              "en": "30",
+              "nl": "30"
+            }
+          }
+        ],
+        "tokens": [
+          {
+            "name": "percent",
+            "type": "number",
+            "title": {
+              "en": "Difference (%)",
+              "nl": "Verschil (%)"
+            },
+            "example": 55
+          },
+          {
+            "name": "lagging",
+            "type": "string",
+            "title": {
+              "en": "Lagging air flow",
+              "nl": "Achterblijvende luchtstroom"
+            },
+            "example": "exhaust"
+          },
+          {
+            "name": "supply",
+            "type": "number",
+            "title": {
+              "en": "Supply air flow (m³/h)",
+              "nl": "Toevoerdebiet (m³/h)"
+            },
+            "example": 229
+          },
+          {
+            "name": "exhaust",
+            "type": "number",
+            "title": {
+              "en": "Exhaust air flow (m³/h)",
+              "nl": "Afvoerdebiet (m³/h)"
+            },
+            "example": 102
+          }
+        ]
       }
     ],
     "conditions": [
+      {
+        "id": "has_fault",
+        "title": {
+          "en": "The unit !{{has|has no}} fault",
+          "nl": "De unit !{{heeft|heeft geen}} storing"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=fan|vasco"
+          }
+        ]
+      },
       {
         "id": "fan_mode_is",
         "title": {
@@ -825,7 +994,7 @@
           {
             "type": "device",
             "name": "device",
-            "filter": "driver_id=fan|vasco"
+            "filter": "driver_id=fan"
           },
           {
             "name": "mode",
@@ -878,20 +1047,6 @@
         ]
       },
       {
-        "id": "has_fault",
-        "title": {
-          "en": "The unit !{{has|has no}} fault",
-          "nl": "De unit !{{heeft|heeft geen}} storing"
-        },
-        "args": [
-          {
-            "type": "device",
-            "name": "device",
-            "filter": "driver_id=fan|vasco"
-          }
-        ]
-      },
-      {
         "id": "gateway_is_online",
         "title": {
           "en": "The gateway !{{is|isn't}} online",
@@ -902,6 +1057,86 @@
             "type": "device",
             "name": "device",
             "filter": "driver_id=gateway"
+          }
+        ]
+      },
+      {
+        "id": "vasco_fan_mode_is",
+        "title": {
+          "en": "The fan mode !{{is|isn't}}…",
+          "nl": "De ventilatiestand !{{is|is niet}}…"
+        },
+        "titleFormatted": {
+          "en": "The fan mode !{{is|isn't}} [[mode]]",
+          "nl": "De ventilatiestand !{{is|is niet}} [[mode]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=vasco"
+          },
+          {
+            "name": "mode",
+            "type": "dropdown",
+            "values": [
+              {
+                "id": "low",
+                "label": {
+                  "en": "Low",
+                  "nl": "Laag"
+                }
+              },
+              {
+                "id": "medium",
+                "label": {
+                  "en": "Medium",
+                  "nl": "Midden"
+                }
+              },
+              {
+                "id": "high",
+                "label": {
+                  "en": "High",
+                  "nl": "Hoog"
+                }
+              },
+              {
+                "id": "auto",
+                "label": {
+                  "en": "Auto",
+                  "nl": "Auto"
+                }
+              },
+              {
+                "id": "away",
+                "label": {
+                  "en": "Away",
+                  "nl": "Afwezig"
+                }
+              },
+              {
+                "id": "off",
+                "label": {
+                  "en": "Off",
+                  "nl": "Uit"
+                }
+              },
+              {
+                "id": "holiday",
+                "label": {
+                  "en": "Holiday",
+                  "nl": "Vakantie"
+                }
+              },
+              {
+                "id": "party",
+                "label": {
+                  "en": "Party",
+                  "nl": "Party"
+                }
+              }
+            ]
           }
         ]
       }
@@ -932,117 +1167,6 @@
             "type": "device",
             "name": "device",
             "filter": "driver_id=fan|vasco"
-          }
-        ]
-      },
-      {
-        "id": "set_bypass",
-        "title": {
-          "en": "Set the bypass",
-          "nl": "Zet de bypass"
-        },
-        "titleFormatted": {
-          "en": "Set the bypass to [[mode]]",
-          "nl": "Zet de bypass op [[mode]]"
-        },
-        "args": [
-          {
-            "type": "device",
-            "name": "device",
-            "filter": "driver_id=fan|vasco"
-          },
-          {
-            "name": "mode",
-            "type": "dropdown",
-            "values": [
-              {
-                "id": "auto",
-                "label": {
-                  "en": "Auto",
-                  "nl": "Auto"
-                }
-              },
-              {
-                "id": "on",
-                "label": {
-                  "en": "Open",
-                  "nl": "Open"
-                }
-              },
-              {
-                "id": "off",
-                "label": {
-                  "en": "Closed",
-                  "nl": "Dicht"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "id": "set_fan_mode",
-        "title": {
-          "en": "Set the fan mode",
-          "nl": "Zet de ventilatiestand"
-        },
-        "titleFormatted": {
-          "en": "Set the fan mode to [[mode]]",
-          "nl": "Zet de ventilatiestand op [[mode]]"
-        },
-        "args": [
-          {
-            "type": "device",
-            "name": "device",
-            "filter": "driver_id=fan|vasco"
-          },
-          {
-            "name": "mode",
-            "type": "dropdown",
-            "values": [
-              {
-                "id": "low",
-                "label": {
-                  "en": "Low",
-                  "nl": "Laag"
-                }
-              },
-              {
-                "id": "medium",
-                "label": {
-                  "en": "Medium",
-                  "nl": "Midden"
-                }
-              },
-              {
-                "id": "high",
-                "label": {
-                  "en": "High",
-                  "nl": "Hoog"
-                }
-              },
-              {
-                "id": "auto",
-                "label": {
-                  "en": "Auto",
-                  "nl": "Auto"
-                }
-              },
-              {
-                "id": "away",
-                "label": {
-                  "en": "Away",
-                  "nl": "Afwezig"
-                }
-              },
-              {
-                "id": "off",
-                "label": {
-                  "en": "Off",
-                  "nl": "Uit"
-                }
-              }
-            ]
           }
         ]
       },
@@ -1110,6 +1234,117 @@
               "en": "30",
               "nl": "30"
             }
+          }
+        ]
+      },
+      {
+        "id": "set_fan_mode",
+        "title": {
+          "en": "Set the fan mode",
+          "nl": "Zet de ventilatiestand"
+        },
+        "titleFormatted": {
+          "en": "Set the fan mode to [[mode]]",
+          "nl": "Zet de ventilatiestand op [[mode]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=fan"
+          },
+          {
+            "name": "mode",
+            "type": "dropdown",
+            "values": [
+              {
+                "id": "low",
+                "label": {
+                  "en": "Low",
+                  "nl": "Laag"
+                }
+              },
+              {
+                "id": "medium",
+                "label": {
+                  "en": "Medium",
+                  "nl": "Midden"
+                }
+              },
+              {
+                "id": "high",
+                "label": {
+                  "en": "High",
+                  "nl": "Hoog"
+                }
+              },
+              {
+                "id": "auto",
+                "label": {
+                  "en": "Auto",
+                  "nl": "Auto"
+                }
+              },
+              {
+                "id": "away",
+                "label": {
+                  "en": "Away",
+                  "nl": "Afwezig"
+                }
+              },
+              {
+                "id": "off",
+                "label": {
+                  "en": "Off",
+                  "nl": "Uit"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "set_bypass",
+        "title": {
+          "en": "Set the bypass",
+          "nl": "Zet de bypass"
+        },
+        "titleFormatted": {
+          "en": "Set the bypass to [[mode]]",
+          "nl": "Zet de bypass op [[mode]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=fan"
+          },
+          {
+            "name": "mode",
+            "type": "dropdown",
+            "values": [
+              {
+                "id": "auto",
+                "label": {
+                  "en": "Auto",
+                  "nl": "Auto"
+                }
+              },
+              {
+                "id": "on",
+                "label": {
+                  "en": "Open",
+                  "nl": "Open"
+                }
+              },
+              {
+                "id": "off",
+                "label": {
+                  "en": "Closed",
+                  "nl": "Dicht"
+                }
+              }
+            ]
           }
         ]
       },
@@ -1220,6 +1455,133 @@
               "en": "29:123456",
               "nl": "29:123456"
             }
+          }
+        ]
+      },
+      {
+        "id": "set_vasco_fan_mode",
+        "title": {
+          "en": "Set the fan mode",
+          "nl": "Zet de ventilatiestand"
+        },
+        "titleFormatted": {
+          "en": "Set the fan mode to [[mode]]",
+          "nl": "Zet de ventilatiestand op [[mode]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=vasco"
+          },
+          {
+            "name": "mode",
+            "type": "dropdown",
+            "values": [
+              {
+                "id": "low",
+                "label": {
+                  "en": "Low",
+                  "nl": "Laag"
+                }
+              },
+              {
+                "id": "medium",
+                "label": {
+                  "en": "Medium",
+                  "nl": "Midden"
+                }
+              },
+              {
+                "id": "high",
+                "label": {
+                  "en": "High",
+                  "nl": "Hoog"
+                }
+              },
+              {
+                "id": "auto",
+                "label": {
+                  "en": "Auto",
+                  "nl": "Auto"
+                }
+              },
+              {
+                "id": "away",
+                "label": {
+                  "en": "Away",
+                  "nl": "Afwezig"
+                }
+              },
+              {
+                "id": "off",
+                "label": {
+                  "en": "Off",
+                  "nl": "Uit"
+                }
+              },
+              {
+                "id": "holiday",
+                "label": {
+                  "en": "Holiday",
+                  "nl": "Vakantie"
+                }
+              },
+              {
+                "id": "party",
+                "label": {
+                  "en": "Party",
+                  "nl": "Party"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "start_fireplace",
+        "title": {
+          "en": "Start fireplace mode",
+          "nl": "Zet de haardstand aan"
+        },
+        "titleFormatted": {
+          "en": "Run fireplace mode for [[minutes]] minutes",
+          "nl": "Zet de haardstand [[minutes]] minuten aan"
+        },
+        "hint": {
+          "en": "Supplies more air than it extracts, so smoke stays out of the room. 0 minutes turns it off.",
+          "nl": "Voert meer lucht toe dan af, zodat er geen rook in huis komt. 0 minuten zet de haardstand uit."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=vasco"
+          },
+          {
+            "name": "minutes",
+            "type": "number",
+            "min": 0,
+            "max": 90,
+            "step": 5,
+            "placeholder": {
+              "en": "30",
+              "nl": "30"
+            }
+          }
+        ]
+      },
+      {
+        "id": "stop_fireplace",
+        "title": {
+          "en": "Turn off fireplace mode",
+          "nl": "Zet de haardstand uit"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=vasco"
           }
         ]
       },
@@ -2166,7 +2528,7 @@
       },
       "class": "fan",
       "capabilities": [
-        "ramses_fan_mode",
+        "ramses_vasco_fan_mode",
         "measure_ramses_fan_mode_label",
         "measure_ramses_fan_mode_level",
         "button.bind_remote"
@@ -2212,6 +2574,12 @@
           "desc": {
             "en": "Put the unit in binding mode first (switch its power off and on, then bind right away). Homey then gets its own remote address.",
             "nl": "Zet de unit eerst in koppelmodus (stroom eraf en erop, daarna meteen koppelen). Homey krijgt dan een eigen afstandsbedieningsadres."
+          }
+        },
+        "measure_ramses_fan_mode_level": {
+          "desc": {
+            "en": "The fan mode as a number, for Insights: 0 off, 1 away, 2 low, 3 medium, 4 high, 5 auto, 6 holiday, 7 party",
+            "nl": "De ventilatiestand als getal, voor Insights: 0 uit, 1 afwezig, 2 laag, 3 midden, 4 hoog, 5 auto, 6 vakantie, 7 party"
           }
         }
       },
@@ -2422,6 +2790,57 @@
               }
             },
             {
+              "id": "param_21",
+              "type": "number",
+              "label": {
+                "en": "Bypass: closes below outdoor temperature",
+                "nl": "Bypass: dicht onder buitentemperatuur"
+              },
+              "value": 0,
+              "step": 0.1,
+              "units": {
+                "en": "°C"
+              },
+              "hint": {
+                "en": "The bypass stays closed when it is colder than this outside.",
+                "nl": "De bypass blijft dicht als het buiten kouder is dan dit."
+              }
+            },
+            {
+              "id": "param_22",
+              "type": "number",
+              "label": {
+                "en": "Bypass: temperature offset",
+                "nl": "Bypass: temperatuurverschil"
+              },
+              "value": 0,
+              "step": 0.1,
+              "units": {
+                "en": "°C"
+              },
+              "hint": {
+                "en": "How much colder it must be outside than the indoor temperature set for the bypass.",
+                "nl": "Hoeveel kouder het buiten moet zijn dan de ingestelde binnentemperatuur van de bypass."
+              }
+            },
+            {
+              "id": "param_23",
+              "type": "number",
+              "label": {
+                "en": "Bypass: cycle time",
+                "nl": "Bypass: cyclustijd"
+              },
+              "value": 0,
+              "step": 1,
+              "units": {
+                "en": "s"
+              },
+              "hint": {
+                "en": "From 600 to 7200 seconds. Vasco sets 1800, which is 30 minutes.",
+                "nl": "Van 600 tot 7200 seconden. Vasco zet hem op 1800, dat is 30 minuten."
+              }
+            },
+            {
               "id": "param_24",
               "type": "number",
               "label": {
@@ -2459,6 +2878,149 @@
               "units": {
                 "en": "days",
                 "nl": "dagen"
+              }
+            }
+          ]
+        },
+        {
+          "type": "group",
+          "label": {
+            "en": "Fan speed limits",
+            "nl": "Grenzen ventilatorsnelheid"
+          },
+          "children": [
+            {
+              "id": "param_0E",
+              "type": "number",
+              "label": {
+                "en": "Low: lowest fan speed",
+                "nl": "Laagstand: laagste ventilatorsnelheid"
+              },
+              "value": 0,
+              "step": 1,
+              "units": {
+                "en": "%"
+              },
+              "hint": {
+                "en": "The unit adjusts its fans to the set air flow, but stays between the lowest and highest speed of the mode. Change these in small steps: too low gives too little ventilation, too high more noise.",
+                "nl": "De unit stelt zijn ventilatoren bij op het ingestelde debiet, maar blijft tussen de laagste en hoogste snelheid van de stand. Wijzig dit in kleine stappen: te laag geeft te weinig ventilatie, te hoog meer geluid."
+              }
+            },
+            {
+              "id": "param_0F",
+              "type": "number",
+              "label": {
+                "en": "Low: highest fan speed",
+                "nl": "Laagstand: hoogste ventilatorsnelheid"
+              },
+              "value": 0,
+              "step": 1,
+              "units": {
+                "en": "%"
+              }
+            },
+            {
+              "id": "param_10",
+              "type": "number",
+              "label": {
+                "en": "Medium: lowest fan speed",
+                "nl": "Middenstand: laagste ventilatorsnelheid"
+              },
+              "value": 0,
+              "step": 1,
+              "units": {
+                "en": "%"
+              }
+            },
+            {
+              "id": "param_11",
+              "type": "number",
+              "label": {
+                "en": "Medium: highest fan speed",
+                "nl": "Middenstand: hoogste ventilatorsnelheid"
+              },
+              "value": 0,
+              "step": 1,
+              "units": {
+                "en": "%"
+              }
+            },
+            {
+              "id": "param_12",
+              "type": "number",
+              "label": {
+                "en": "High: lowest fan speed",
+                "nl": "Hoogstand: laagste ventilatorsnelheid"
+              },
+              "value": 0,
+              "step": 1,
+              "units": {
+                "en": "%"
+              }
+            },
+            {
+              "id": "param_13",
+              "type": "number",
+              "label": {
+                "en": "High: highest fan speed",
+                "nl": "Hoogstand: hoogste ventilatorsnelheid"
+              },
+              "value": 0,
+              "step": 1,
+              "units": {
+                "en": "%"
+              }
+            },
+            {
+              "id": "param_58",
+              "type": "number",
+              "label": {
+                "en": "Holiday: lowest fan speed",
+                "nl": "Vakantiestand: laagste ventilatorsnelheid"
+              },
+              "value": 0,
+              "step": 1,
+              "units": {
+                "en": "%"
+              }
+            },
+            {
+              "id": "param_59",
+              "type": "number",
+              "label": {
+                "en": "Holiday: highest fan speed",
+                "nl": "Vakantiestand: hoogste ventilatorsnelheid"
+              },
+              "value": 0,
+              "step": 1,
+              "units": {
+                "en": "%"
+              }
+            },
+            {
+              "id": "param_5A",
+              "type": "number",
+              "label": {
+                "en": "Party: lowest fan speed",
+                "nl": "Partystand: laagste ventilatorsnelheid"
+              },
+              "value": 0,
+              "step": 1,
+              "units": {
+                "en": "%"
+              }
+            },
+            {
+              "id": "param_5B",
+              "type": "number",
+              "label": {
+                "en": "Party: highest fan speed",
+                "nl": "Partystand: hoogste ventilatorsnelheid"
+              },
+              "value": 0,
+              "step": 1,
+              "units": {
+                "en": "%"
               }
             }
           ]
@@ -2626,6 +3188,64 @@
               "max": 100,
               "units": {
                 "en": "%"
+              }
+            }
+          ]
+        },
+        {
+          "type": "group",
+          "label": {
+            "en": "Binding",
+            "nl": "Koppelen"
+          },
+          "children": [
+            {
+              "id": "bind_brand",
+              "type": "dropdown",
+              "label": {
+                "en": "Brand of the unit",
+                "nl": "Merk van de unit"
+              },
+              "value": "auto",
+              "hint": {
+                "en": "Automatic takes the brand of the unit in Homey. Choose it yourself when the unit is not in Homey. Counts from the next time you bind.",
+                "nl": "Automatisch neemt het merk over van de unit in Homey. Kies zelf als de unit niet in Homey staat. Geldt vanaf de volgende keer dat je koppelt."
+              },
+              "values": [
+                {
+                  "id": "auto",
+                  "label": {
+                    "en": "Automatic",
+                    "nl": "Automatisch"
+                  }
+                },
+                {
+                  "id": "orcon",
+                  "label": {
+                    "en": "Orcon and others",
+                    "nl": "Orcon en andere"
+                  }
+                },
+                {
+                  "id": "vasco",
+                  "label": {
+                    "en": "Vasco",
+                    "nl": "Vasco"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "bind_unit",
+              "type": "text",
+              "label": {
+                "en": "Only bind to unit",
+                "nl": "Alleen koppelen aan unit"
+              },
+              "value": "",
+              "hint": {
+                "en": "Address of your unit, e.g. 32:123456, so a neighbour's is never bound. Empty: the Vasco in Homey, or with other brands whichever unit answers.",
+                "nl": "Adres van je unit, bv. 32:123456, zodat je nooit die van de buren koppelt. Leeg: de Vasco in Homey, of bij andere merken de unit die antwoordt."
               }
             }
           ]
@@ -2895,7 +3515,7 @@
       "icon": "/assets/capabilities/fan.svg",
       "decimals": 0,
       "min": 0,
-      "max": 5,
+      "max": 7,
       "insights": true
     },
     "measure_ramses_fan_speed": {
@@ -3006,6 +3626,57 @@
         "en": "l/s"
       }
     },
+    "measure_ramses_vasco_exhaust_flow": {
+      "type": "number",
+      "title": {
+        "en": "Exhaust (measured)",
+        "nl": "Afvoer (gemeten)"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/air.svg",
+      "decimals": 0,
+      "min": 0,
+      "insights": true,
+      "units": {
+        "en": "m³/h"
+      }
+    },
+    "measure_ramses_vasco_flow": {
+      "type": "number",
+      "title": {
+        "en": "Air flow",
+        "nl": "Debiet"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/air.svg",
+      "decimals": 1,
+      "min": 0,
+      "insights": true,
+      "units": {
+        "en": "m³/h"
+      }
+    },
+    "measure_ramses_vasco_supply_flow": {
+      "type": "number",
+      "title": {
+        "en": "Supply (measured)",
+        "nl": "Toevoer (gemeten)"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/air.svg",
+      "decimals": 0,
+      "min": 0,
+      "insights": true,
+      "units": {
+        "en": "m³/h"
+      }
+    },
     "ramses_bypass_mode": {
       "type": "enum",
       "title": {
@@ -3095,6 +3766,26 @@
         }
       ]
     },
+    "ramses_fireplace": {
+      "type": "boolean",
+      "title": {
+        "en": "Fireplace mode",
+        "nl": "Haardstand"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/fireplace.svg",
+      "insights": true,
+      "insightsTitleTrue": {
+        "en": "On",
+        "nl": "Aan"
+      },
+      "insightsTitleFalse": {
+        "en": "Off",
+        "nl": "Uit"
+      }
+    },
     "ramses_gateway_address": {
       "type": "string",
       "title": {
@@ -3127,6 +3818,75 @@
       "setable": false,
       "uiComponent": "sensor",
       "icon": "/assets/capabilities/bus.svg"
+    },
+    "ramses_vasco_fan_mode": {
+      "type": "enum",
+      "title": {
+        "en": "Fan mode",
+        "nl": "Ventilatiestand"
+      },
+      "getable": true,
+      "setable": true,
+      "uiComponent": "picker",
+      "icon": "/assets/capabilities/fan.svg",
+      "values": [
+        {
+          "id": "low",
+          "title": {
+            "en": "Low",
+            "nl": "Laag"
+          }
+        },
+        {
+          "id": "medium",
+          "title": {
+            "en": "Medium",
+            "nl": "Midden"
+          }
+        },
+        {
+          "id": "high",
+          "title": {
+            "en": "High",
+            "nl": "Hoog"
+          }
+        },
+        {
+          "id": "auto",
+          "title": {
+            "en": "Auto",
+            "nl": "Auto"
+          }
+        },
+        {
+          "id": "away",
+          "title": {
+            "en": "Away",
+            "nl": "Afwezig"
+          }
+        },
+        {
+          "id": "off",
+          "title": {
+            "en": "Off",
+            "nl": "Uit"
+          }
+        },
+        {
+          "id": "holiday",
+          "title": {
+            "en": "Holiday",
+            "nl": "Vakantie"
+          }
+        },
+        {
+          "id": "party",
+          "title": {
+            "en": "Party",
+            "nl": "Party"
+          }
+        }
+      ]
     }
   }
 }

@@ -1,6 +1,6 @@
 /**
  * Settings page of the app: the gateways, the devices on the bus (device
- * finder), live traffic and a form to send a raw frame.
+ * finder), the settings units reported, live traffic and a form to send a raw frame.
  */
 
 /** Packets kept on screen. */
@@ -76,6 +76,10 @@ class BusView {
 
     this.#homey.on('ramses.packets', (views) => {
       this.#addPackets(views);
+
+      if (views.some((/** @type {Record<string, any>} */ view) => view.code === '2411')) {
+        this.#scheduleRefresh();
+      }
     });
     this.#homey.on('ramses.bus', () => {
       this.#scheduleRefresh();
@@ -121,6 +125,10 @@ class BusView {
       this.#renderPackets();
     });
 
+    document.getElementById('params-json')?.addEventListener('focus', (event) => {
+      /** @type {HTMLTextAreaElement} */ (event.target).select();
+    });
+
     document.getElementById('send-form')?.addEventListener('submit', (event) => {
       event.preventDefault();
       this.#send();
@@ -141,13 +149,15 @@ class BusView {
   }
 
   async #refreshBus() {
-    const [gateways, devices] = await Promise.all([
+    const [gateways, devices, params] = await Promise.all([
       this.#call('GET', '/gateways'),
       this.#call('GET', '/devices'),
+      this.#call('GET', '/params'),
     ]);
 
     this.#renderGateways(gateways ?? []);
     this.#renderDevices(devices ?? []);
+    this.#renderParams(params ?? []);
   }
 
   /** @param {Array<Record<string, any>>} gateways */
@@ -219,6 +229,46 @@ class BusView {
         role,
         element('td', { class: 'mono' }, [Object.keys(device.codes).join(' ')]),
         element('td', { class: 'muted' }, [clock(device.lastSeen)]),
+      ]);
+    }));
+  }
+
+  /** @param {Array<Record<string, any>>} params */
+  #renderParams(params) {
+    const body = /** @type {HTMLElement} */ (document.getElementById('params'));
+    const json = /** @type {HTMLTextAreaElement} */ (document.getElementById('params-json'));
+
+    // Not while it is being copied: a new value drops the selection.
+    if (document.activeElement !== json) {
+      json.value = JSON.stringify(
+        params.map((param) => ({ ...param, time: new Date(param.time).toISOString() })),
+        null,
+        2,
+      );
+    }
+
+    if (params.length === 0) {
+      body.replaceChildren(element('tr', {}, [
+        element('td', { colspan: '4', class: 'muted' }, [this.#homey.__('settings.no_params')]),
+      ]));
+
+      return;
+    }
+
+    const language = this.#homey.__('settings.language');
+
+    body.replaceChildren(...params.map((param) => {
+      const units = param.units ? ` ${param.units}` : '';
+      const name = param.name?.[language] ?? param.name?.en ?? this.#homey.__(`settings.param_${param.status}`);
+
+      return element('tr', {}, [
+        element('td', {}, [
+          element('div', {}, [element('span', { class: 'mono' }, [param.id]), ` ${name}`]),
+          element('div', { class: 'muted homey-text-small mono' }, [param.unit]),
+        ]),
+        element('td', {}, [param.value === null ? '–' : `${param.value}${units}`]),
+        element('td', { class: 'muted' }, [param.min === null ? '–' : `${param.min} – ${param.max}${units}`]),
+        element('td', { class: 'muted' }, [clock(param.time)]),
       ]);
     }));
   }

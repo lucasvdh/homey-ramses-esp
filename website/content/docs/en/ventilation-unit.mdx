@@ -54,6 +54,9 @@ Does the warning change to *No unit answered*? The unit was not (or no longer) i
 minutes.
 </Callout>
 
+**Vasco:** take the plug out for 30 seconds, put it back and wait 2 minutes until the fans have started. The unit then
+binds for 10 minutes. To a Vasco, Homey offers itself as a Vasco remote, and it keeps trying for 4 minutes.
+
 ## Controlling
 
 ### Fan mode
@@ -68,6 +71,7 @@ The device card has a **Fan mode** picker:
 | **Auto** | The unit regulates itself based on its sensors (CO₂, humidity) |
 | **Away** | Minimal ventilation |
 | **Off** | Only if the brand supports it |
+| **Holiday**, **Party** | Only on the type *Vasco heat recovery unit* |
 
 Not every brand has every mode. Choose a mode your brand doesn't have and Homey tells you which modes are available.
 
@@ -79,10 +83,17 @@ the mode is shown as a word (*Status*).
 With the flow card *Run on high for N minutes* the unit temporarily runs on high and then falls back. A boost lasts 1
 to 255 minutes. On an Orcon, Homey uses the same long boost as the real remote (high, then auto).
 
+### Fireplace mode (Vasco)
+
+The unit then supplies more air than it extracts for a while, so smoke stays out of the house. Start it with the flow card
+*Run fireplace mode for N minutes* (up to 90 minutes) and end it early with *Turn off fireplace mode*. Choosing another
+mode does not end it. **Fireplace mode** shows whether it is on; the unit does not report the time left.
+
 ### Bypass
 
 If your unit has a bypass (most heat recovery units), the **Bypass** picker appears as soon as the unit reports its
 bypass state: **Auto**, **Open** or **Closed**. Also through the flow card *Set the bypass to …*.
+A *Vasco heat recovery unit* does not have that card: a T500 controls its bypass itself, by the temperatures in the settings.
 
 ### Filter
 
@@ -149,7 +160,7 @@ Nuaire are recognisable). **If the modes are wrong, choose your brand yourself.*
 |---|---|
 | Orcon | away, low, medium, high, auto, off |
 | Itho | off, away, low, medium, high |
-| Vasco | off, away, low, medium, high, auto |
+| Vasco | off, away, low, medium, high, auto; with the type *Vasco heat recovery unit* also holiday and party |
 | ClimaRad | off, away, low, medium, high, auto |
 | Nuaire | medium, high |
 
@@ -193,14 +204,25 @@ The table comes from a T500. Homey uses the range the unit itself reports, and o
 | High: supply / exhaust | m³/h |
 | Party, medium, low, holiday: supply / exhaust | % |
 | Bypass: indoor temperature | °C |
+| Bypass: closes below outdoor temperature | °C |
+| Bypass: temperature offset | °C |
+| Bypass: cycle time | 600–7200 seconds |
 | Pre-heater: outdoor temperature | °C |
 | Minimum supply temperature | °C |
 | Time to change filter | days |
+| Lowest / highest fan speed per mode | % |
 
 <Callout type="error">
 Parameters change the behaviour of your unit permanently. Note the old value before you change anything. Too little
 ventilation can cause damp and mould problems.
 </Callout>
+
+A Vasco shows its air flows together, in m³/h:
+
+| Value | Meaning |
+|---|---|
+| Air flow | Calculated as the Vasco app does: average fan speed × the flow set for high. Follows a change of mode quickly, but does not notice a dirty filter. |
+| Supply (measured), Exhaust (measured) | What the unit measures. Lags some ten minutes behind a change of mode. The unit cannot move more than 500 m³/h; Homey skips measurements above that. |
 
 Parameters can also be set from a flow with **Set [parameter] to [value]**.
 

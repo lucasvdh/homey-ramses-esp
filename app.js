@@ -1,9 +1,11 @@
 import Homey from 'homey';
 import { loggerFrom } from './lib/utils.js';
 import { Binder } from './lib/homey/Binder.js';
+import { distinctUnits } from './lib/homey/bindingTarget.js';
 import { FanPresenter } from './lib/homey/FanPresenter.js';
 import { GatewayRegistry } from './lib/homey/GatewayRegistry.js';
 import { PacketPresenter, RingBuffer } from './lib/homey/PacketPresenter.js';
+import { ParamInventory } from './lib/homey/ParamInventory.js';
 import { RamsesApi } from './lib/homey/RamsesApi.js';
 import { RealtimeHub } from './lib/homey/RealtimeHub.js';
 
@@ -15,7 +17,7 @@ import { RealtimeHub } from './lib/homey/RealtimeHub.js';
 const FAN_DRIVER_IDS = Object.freeze(['fan', 'vasco']);
 
 /** Drivers whose devices are identified by a bus address. */
-const DRIVER_IDS = Object.freeze(['gateway', 'fan', 'vasco', 'remote', 'sensor', 'virtual_sensor']);
+const DRIVER_IDS = Object.freeze(['gateway', ...FAN_DRIVER_IDS, 'remote', 'sensor', 'virtual_sensor']);
 
 /**
  * Composition root. Creates the app-wide services: the register of gateways
@@ -37,6 +39,9 @@ export default class RamsesApp extends Homey.App {
   /** @type {RingBuffer<PacketView>} */
   #log;
 
+  /** What the units reported of their settings. */
+  #params = new ParamInventory();
+
   /** @type {RealtimeHub} */
   #realtime;
 
@@ -57,6 +62,7 @@ export default class RamsesApp extends Homey.App {
       log: this.#log,
       isPaired: (address) => this.#pairedAddresses().has(address),
       fans: () => this.#fanSources(),
+      params: () => this.#paramViews(),
     });
 
     this.#bindRegistry();
@@ -84,15 +90,20 @@ export default class RamsesApp extends Homey.App {
   }
 
   /**
-   * Tells the dashboard widgets that a ventilation unit changed.
-   * @param {FanSource} source
+   * Tells the dashboard widgets that a ventilation unit changed. Of a unit
+   * that is in Homey twice, only the device they show counts.
+   * @param {FanDevice} device
    */
-  publishFan(source) {
-    this.#realtime.fan(FanPresenter.view(source));
+  publishFan(device) {
+    if (this.units.some((unit) => unit.device === device)) {
+      this.#realtime.fan(FanPresenter.view(device.source));
+    }
   }
 
   #bindRegistry() {
     this.#gateways.on('packet', (packet, context, gateway) => {
+      this.#params.accept(packet, { echo: context.echo, time: Date.now() });
+
       const view = PacketPresenter.packet(packet, {
         gateway: gateway.id,
         echo: context.echo,
@@ -127,9 +138,29 @@ export default class RamsesApp extends Homey.App {
     });
   }
 
+  /**
+   * @returns {Array<import('./lib/homey/bindingTarget.js').KnownUnit & { device: FanDevice }>}
+   *   the ventilation units in Homey, each once
+   */
+  get units() {
+    return distinctUnits(this.#fanDevices().map((device) => ({
+      address: device.unit.address,
+      scheme: device.unit.scheme,
+      branded: device.brand !== null,
+      device,
+    })));
+  }
+
+  /** @returns {import('./lib/homey/ParamInventory.js').ParamView[]} */
+  #paramViews() {
+    const schemes = new Map(this.units.map(({ address, scheme }) => [address, scheme]));
+
+    return this.#params.list((unit) => schemes.get(unit) ?? null);
+  }
+
   /** @returns {FanSource[]} */
   #fanSources() {
-    return this.#fanDevices().map((device) => device.source);
+    return this.units.map(({ device }) => device.source);
   }
 
   /**
@@ -137,9 +168,7 @@ export default class RamsesApp extends Homey.App {
    * @returns {import('./lib/ramses/FanScheme.js').FanScheme | undefined} the numbering of the unit it concerns
    */
   #schemeFor(packet) {
-    return this.#fanDevices()
-      .find(({ unit }) => unit.address === packet.src || unit.address === packet.dst)
-      ?.unit.scheme;
+    return this.units.find(({ address }) => address === packet.src || address === packet.dst)?.scheme;
   }
 
   #registerWidgetSettings() {

@@ -82,6 +82,9 @@ That's why the unit has a [Brand](./ventilation-unit.mdx#brand) setting. The tab
 Homey picks a free address that doesn't appear on the bus yet: `29:` as a remote, `37:` as a CO₂ sensor. When you
 start binding from a unit, only the answer of *that* unit counts.
 
+With `10E0`, the offer carries the code of the maker: `67` for Orcon and brands without a profile of their own, `66` for
+Vasco.
+
 ## Echoes
 
 The ramses_esp hears its own transmissions back. Homey recognises them as an **echo**: they don't count as a remote

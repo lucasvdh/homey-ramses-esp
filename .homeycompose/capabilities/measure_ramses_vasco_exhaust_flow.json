@@ -1,0 +1,17 @@
+{
+  "type": "number",
+  "title": {
+    "en": "Exhaust (measured)",
+    "nl": "Afvoer (gemeten)"
+  },
+  "getable": true,
+  "setable": false,
+  "uiComponent": "sensor",
+  "icon": "/assets/capabilities/air.svg",
+  "decimals": 0,
+  "min": 0,
+  "insights": true,
+  "units": {
+    "en": "m³/h"
+  }
+}

@@ -23,7 +23,7 @@ import { BOOST_BUTTON, Remote } from '../lib/domain/Remote.js';
 import { RepeatFilter } from '../lib/domain/RepeatFilter.js';
 import { StatusProbe } from '../lib/domain/StatusProbe.js';
 import { BusScanner, Role, roleOf } from '../lib/ramses/BusScanner.js';
-import { SCHEMES } from '../lib/ramses/FanScheme.js';
+import { SCHEMES, VASCO_OR_CLIMARAD } from '../lib/ramses/FanScheme.js';
 import { Packet } from '../lib/ramses/Packet.js';
 import { FakeConnection, FakeTimers } from './fakes.js';
 import { STATUS_31DA } from './fixtures.js';
@@ -424,9 +424,9 @@ describe('FanUnit', () => {
 
     fan.accept(packet(` I --- ${REMOTE} ${UNIT} --:------ 22F1 003 000506`));
 
-    assert.equal(fan.scheme, SCHEMES.vasco);
+    assert.equal(fan.scheme, VASCO_OR_CLIMARAD);
     assert.equal(fan.mode, 'auto');
-    assert.ok(events.some((event) => event instanceof SchemeDetected && event.scheme === 'vasco'));
+    assert.ok(events.some((event) => event instanceof SchemeDetected && event.scheme === 'vasco_or_climarad'));
 
     const fixed = unit();
 
@@ -440,7 +440,7 @@ describe('FanUnit', () => {
     const command = packet(` I --- ${REMOTE} ${UNIT} --:------ 22F1 003 000506`);
 
     fan.accept(command);
-    assert.equal(fan.scheme, SCHEMES.vasco);
+    assert.equal(fan.scheme, VASCO_OR_CLIMARAD);
 
     fan.accept(packet(`RP --- ${UNIT} ${GATEWAY} --:------ 10E0 029 000001C81D150765FFFFFFFFFFFFFFFFFFFF564D432D30375250303100`));
     assert.equal(fan.scheme, SCHEMES.climarad);
@@ -523,6 +523,51 @@ describe('FanUnit', () => {
       assert.deepEqual(told(context.events), []);
     });
 
+    it('stays silent while the fireplace mode holds back the exhaust', () => {
+      const timers = new FakeTimers();
+      const fan = new FanUnit({
+        address: UNIT, clock: timers.clock, scheme: SCHEMES.vasco, send: async () => {},
+      });
+      const context = {
+        fan, timers, sent: [], events: collect(fan),
+      };
+
+      report(context, LAGGING, 25);
+      // Byte 29 of 31DA: fireplace mode on.
+      report(context, LAGGING.replace(/00$/, '80'), 60);
+      assert.equal(fan.reading('fireplace'), true);
+      assert.deepEqual(told(context.events), []);
+
+      report(context, LAGGING, 25);
+      assert.deepEqual(told(context.events), []);
+      report(context, LAGGING, 10);
+      assert.equal(told(context.events).length, 1);
+    });
+
+    it('drops a flow the unit cannot move, and starts over', () => {
+      const timers = new FakeTimers();
+      const fan = new FanUnit({
+        address: UNIT, clock: timers.clock, scheme: SCHEMES.vasco, send: async () => {},
+      });
+      const context = {
+        fan, timers, sent: [], events: collect(fan),
+      };
+
+      report(context, LAGGING, 25);
+      // 750 and 509 m³/h in, as a T500 reported after a change of mode.
+      report(context, LAGGING.replace('18160ABE', '51610ABE'), 5);
+      report(context, LAGGING.replace('18160ABE', '373A0AD9'), 5);
+      assert.equal(fan.reading('supplyFlow'), 61.66);
+      assert.equal(fan.reading('exhaustFlow'), 27.77);
+
+      report(context, LAGGING, 25);
+      assert.deepEqual(told(context.events), []);
+
+      // 500 m³/h is possible.
+      report(context, LAGGING.replace('18160ABE', '36400ABE'), 5);
+      assert.equal(fan.reading('supplyFlow'), 138.88);
+    });
+
     it('remembers over a restart when it told', () => {
       const timers = new FakeTimers();
       const fan = new FanUnit({
@@ -546,6 +591,33 @@ describe('FanUnit', () => {
 
     assert.deepEqual(sent.map((frame) => frame.payload), ['000404', '00000A']);
     await assert.rejects(fan.setMode('auto'), ValidationError);
+  });
+
+  it('follows and sets holiday, party and fireplace mode of a Vasco', async () => {
+    const { fan, sent, events } = unit();
+    const status = (/** @type {string} */ last) => packet(`RP --- ${UNIT} ${GATEWAY} --:------ 31DA 030 `
+      + `00EF007FFFEFEF0689064F02E00209A80000023C260000EF0036401691${last}`);
+
+    fan.configure({ scheme: SCHEMES.vasco });
+    fan.accept(packet(`RP --- ${UNIT} ${GATEWAY} --:------ 31D9 003 000006`));
+    assert.equal(fan.mode, 'holiday');
+    fan.accept(packet(`RP --- ${UNIT} ${GATEWAY} --:------ 31D9 003 000007`));
+    assert.equal(fan.mode, 'party');
+
+    fan.accept(status('00'));
+    assert.equal(fan.reading('fireplace'), false);
+    fan.accept(packet(` I --- ${REMOTE} ${UNIT} --:------ 22F3 007 00023208080000`));
+    assert.equal(fan.reading('fireplace'), true);
+    assert.equal(events.some((event) => event instanceof BoostStarted), false);
+
+    await fan.fireplace(0);
+    assert.equal(sent.at(-1)?.payload, '00020008080000');
+    assert.equal(fan.reading('fireplace'), false);
+    fan.accept(status('80'));
+    assert.equal(fan.reading('fireplace'), true);
+
+    fan.configure({ scheme: SCHEMES.orcon });
+    await assert.rejects(fan.fireplace(30), ValidationError);
   });
 
   it('follows and sets the bypass of a heat recovery unit', async () => {

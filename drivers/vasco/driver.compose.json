@@ -5,7 +5,7 @@
   },
   "class": "fan",
   "capabilities": [
-    "ramses_fan_mode",
+    "ramses_vasco_fan_mode",
     "measure_ramses_fan_mode_label",
     "measure_ramses_fan_mode_level",
     "button.bind_remote"
@@ -51,6 +51,12 @@
       "desc": {
         "en": "Put the unit in binding mode first (switch its power off and on, then bind right away). Homey then gets its own remote address.",
         "nl": "Zet de unit eerst in koppelmodus (stroom eraf en erop, daarna meteen koppelen). Homey krijgt dan een eigen afstandsbedieningsadres."
+      }
+    },
+    "measure_ramses_fan_mode_level": {
+      "desc": {
+        "en": "The fan mode as a number, for Insights: 0 off, 1 away, 2 low, 3 medium, 4 high, 5 auto, 6 holiday, 7 party",
+        "nl": "De ventilatiestand als getal, voor Insights: 0 uit, 1 afwezig, 2 laag, 3 midden, 4 hoog, 5 auto, 6 vakantie, 7 party"
       }
     }
   }

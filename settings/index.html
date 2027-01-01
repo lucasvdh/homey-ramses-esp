@@ -192,6 +192,28 @@
     </section>
 
     <section>
+      <h2 class="homey-subtitle" data-i18n="settings.params"></h2>
+      <p class="homey-text-small muted" data-i18n="settings.params_hint"></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="settings.param"></th>
+              <th data-i18n="settings.value"></th>
+              <th data-i18n="settings.range"></th>
+              <th data-i18n="settings.seen"></th>
+            </tr>
+          </thead>
+          <tbody id="params"></tbody>
+        </table>
+      </div>
+      <details id="params-export">
+        <summary data-i18n="settings.params_export"></summary>
+        <textarea class="homey-form-textarea mono" id="params-json" rows="8" readonly spellcheck="false"></textarea>
+      </details>
+    </section>
+
+    <section>
       <h2 class="homey-subtitle" data-i18n="settings.live"></h2>
       <div class="bar">
         <input class="homey-form-input" id="filter" type="search" autocomplete="off" spellcheck="false">

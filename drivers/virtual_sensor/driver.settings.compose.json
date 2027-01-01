@@ -80,6 +80,64 @@
   {
     "type": "group",
     "label": {
+      "en": "Binding",
+      "nl": "Koppelen"
+    },
+    "children": [
+      {
+        "id": "bind_brand",
+        "type": "dropdown",
+        "label": {
+          "en": "Brand of the unit",
+          "nl": "Merk van de unit"
+        },
+        "value": "auto",
+        "hint": {
+          "en": "Automatic takes the brand of the unit in Homey. Choose it yourself when the unit is not in Homey. Counts from the next time you bind.",
+          "nl": "Automatisch neemt het merk over van de unit in Homey. Kies zelf als de unit niet in Homey staat. Geldt vanaf de volgende keer dat je koppelt."
+        },
+        "values": [
+          {
+            "id": "auto",
+            "label": {
+              "en": "Automatic",
+              "nl": "Automatisch"
+            }
+          },
+          {
+            "id": "orcon",
+            "label": {
+              "en": "Orcon and others",
+              "nl": "Orcon en andere"
+            }
+          },
+          {
+            "id": "vasco",
+            "label": {
+              "en": "Vasco",
+              "nl": "Vasco"
+            }
+          }
+        ]
+      },
+      {
+        "id": "bind_unit",
+        "type": "text",
+        "label": {
+          "en": "Only bind to unit",
+          "nl": "Alleen koppelen aan unit"
+        },
+        "value": "",
+        "hint": {
+          "en": "Address of your unit, e.g. 32:123456, so a neighbour's is never bound. Empty: the Vasco in Homey, or with other brands whichever unit answers.",
+          "nl": "Adres van je unit, bv. 32:123456, zodat je nooit die van de buren koppelt. Leeg: de Vasco in Homey, of bij andere merken de unit die antwoordt."
+        }
+      }
+    ]
+  },
+  {
+    "type": "group",
+    "label": {
       "en": "Bus",
       "nl": "Bus"
     },

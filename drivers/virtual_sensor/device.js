@@ -1,11 +1,12 @@
 import Homey from 'homey';
-import { RamsesError } from '../../lib/errors.js';
 import { loggerFrom } from '../../lib/utils.js';
 import { VirtualSensor } from '../../lib/domain/VirtualSensor.js';
 
 import { BindingJob } from '../../lib/homey/BindingJob.js';
 import { CapabilityStore } from '../../lib/homey/CapabilityStore.js';
-import { SENSOR_OFFERS } from '../../lib/ramses/binding.js';
+import { bindingFailure, bindingTarget, bindingText } from '../../lib/homey/bindingTarget.js';
+import { DEFAULT_SCHEME, schemeById } from '../../lib/ramses/FanScheme.js';
+import { isAddress } from '../../lib/ramses/Packet.js';
 
 /** @typedef {import('../../app.js').default} RamsesApp */
 /** @typedef {import('../../lib/domain/VirtualSensor.js').DemandCurve} DemandCurve */
@@ -36,17 +37,25 @@ export default class VirtualSensorDevice extends Homey.Device {
   /** @type {BindingJob} */
   #binding;
 
+  /** The brand the binding under way is for. */
+  #scheme = DEFAULT_SCHEME;
+
+  /** @type {string | null} the only unit that may accept the binding under way */
+  #target = null;
+
   async onInit() {
     this.#capabilities = new CapabilityStore(this, loggerFrom(this));
     this.#sensor = new VirtualSensor({
       address: this.getData().id,
       unit: this.getStoreValue('unit') ?? null,
+      shortDemand: schemeById(this.getStoreValue('profile')).binding.shortDemand,
       curve: VirtualSensorDevice.curveOf(this.getSettings()),
+      demand: this.getCapabilityValue('measure_ramses_demand') ?? null,
       send: (packet) => this.#app.gateways.send(packet),
     });
 
     this.#binding = new BindingJob({
-      bind: () => this.#app.binder.bind({ supplicant: this.#sensor.address, offers: SENSOR_OFFERS }),
+      bind: () => this.#bindToUnit(),
       onBound: (unit) => this.#onBound(unit),
       onFailed: (error) => this.#onBindFailed(error),
     });
@@ -56,8 +65,17 @@ export default class VirtualSensorDevice extends Homey.Device {
     });
 
     this.#repeater = this.homey.setInterval(() => {
-      this.#sensor.repeat().catch((error) => this.log('Repeat failed:', error.message));
+      this.#repeat().catch((error) => this.log('Repeat failed:', error.message));
     }, VirtualSensorDevice.REPEAT_MS);
+  }
+
+  async #repeat() {
+    const demand = await this.#sensor.repeat();
+
+    if (demand !== null) {
+      this.log(`The demand is now ${demand} %`);
+      await this.show('measure_ramses_demand', demand);
+    }
   }
 
   async onUninit() {
@@ -72,6 +90,12 @@ export default class VirtualSensorDevice extends Homey.Device {
    * @param {{ newSettings: Record<string, any>, changedKeys: string[] }} event
    */
   async onSettings({ newSettings, changedKeys }) {
+    const unit = String(newSettings.bind_unit ?? '').trim();
+
+    if (changedKeys.includes('bind_unit') && unit !== '' && !isAddress(unit)) {
+      throw new Error(this.homey.__('device.invalid_address'));
+    }
+
     if (changedKeys.some((key) => CURVE_SETTINGS.includes(key))) {
       this.#sensor.useCurve(VirtualSensorDevice.curveOf(newSettings));
     }
@@ -110,26 +134,51 @@ export default class VirtualSensorDevice extends Homey.Device {
 
   /** Binds the sensor in the background; a warning tells how it goes. */
   async #bind() {
-    if (this.#binding.start()) {
-      await this.setWarning(this.homey.__('device.binding_started')).catch(this.error);
+    if (this.#binding.running) {
+      return;
     }
+
+    const target = bindingTarget({
+      brand: this.getSetting('bind_brand'),
+      address: this.getSetting('bind_unit'),
+      units: this.#app.units,
+    });
+
+    if (!target) {
+      throw new Error(this.homey.__('device.choose_unit'));
+    }
+
+    this.#scheme = target.scheme;
+    this.#target = target.unit;
+    this.#binding.start();
+    await this.setWarning(this.homey.__(bindingText('binding_started', this.#scheme.binding))).catch(this.error);
+  }
+
+  /** @returns {Promise<string>} the unit that accepted */
+  #bindToUnit() {
+    const { sensorOffers, addressing, timeoutMs } = this.#scheme.binding;
+
+    return this.#app.binder.bind({
+      supplicant: this.#sensor.address, unit: this.#target, offers: sensorOffers, addressing, timeoutMs,
+    });
   }
 
   /** @param {string} unit */
   async #onBound(unit) {
-    this.#sensor.bindTo(unit);
+    this.#sensor.bindTo(unit, this.#scheme.binding);
+    await this.setStoreValue('profile', this.#scheme.id);
     await this.setStoreValue('unit', unit);
     await this.setSettings({ bound_unit: unit });
     await this.unsetWarning();
-    this.log(`Bound to unit ${unit}`);
+    this.log(`Bound to unit ${unit} as ${this.#scheme.id}`);
   }
 
   /** @param {unknown} error */
   async #onBindFailed(error) {
-    const timedOut = error instanceof RamsesError && error.code === 'BINDING_TIMEOUT';
+    const key = bindingFailure(error, this.#scheme.binding);
 
     this.log('Binding failed:', /** @type {Error} */ (error).message);
-    await this.setWarning(timedOut ? this.homey.__('device.binding_timeout') : /** @type {Error} */ (error).message)
+    await this.setWarning(key ? this.homey.__(key) : /** @type {Error} */ (error).message)
       .catch(this.error);
   }
 
